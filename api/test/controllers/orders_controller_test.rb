@@ -278,8 +278,9 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
   end
 
   # Every attempt counts toward the limit, so the loop does not assert success.
-  test "guest checkout returns 429 after too many order attempts from the same IP" do
+  test "checkout returns 429 after too many order attempts from the same IP" do
     item = MenuItem.create!(shop: @shop, name: "Café", description: "Café con leche", price_cents: 280, prep_time_min: 4, is_active: true, is_86ed: false)
+    customer_headers = customer_auth_headers
 
     travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
       30.times do |i|
@@ -290,7 +291,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
             pickup_type: "asap",
             items: [ { menu_item_id: item.id, quantity: 1, modifier_option_ids: [] } ]
           }
-        }
+        }, headers: customer_headers
       end
 
       post shop_orders_url(@shop), params: {
@@ -300,7 +301,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
           pickup_type: "asap",
           items: [ { menu_item_id: item.id, quantity: 1, modifier_option_ids: [] } ]
         }
-      }
+      }, headers: customer_headers
     end
 
     assert_response :too_many_requests

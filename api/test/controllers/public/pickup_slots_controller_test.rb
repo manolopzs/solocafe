@@ -44,7 +44,7 @@ class Public::PickupSlotsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_difference -> { SlotReservation.count }, 1 do
-      post shop_orders_url(@shop), params: order_params(pickup_time)
+      post shop_orders_url(@shop), params: order_params(pickup_time), headers: customer_auth_headers
     end
 
     assert_response :created
@@ -63,7 +63,7 @@ class Public::PickupSlotsControllerTest < ActionDispatch::IntegrationTest
       Time.zone.local(tuesday.year, tuesday.month, tuesday.day, 7, 30)
     end
 
-    post shop_orders_url(@shop), params: order_params(pickup_time)
+    post shop_orders_url(@shop), params: order_params(pickup_time), headers: customer_auth_headers
     assert_response :created
 
     Current.shop = @shop
@@ -78,10 +78,10 @@ class Public::PickupSlotsControllerTest < ActionDispatch::IntegrationTest
       Time.zone.local(tuesday.year, tuesday.month, tuesday.day, 8, 0)
     end
 
-    post shop_orders_url(@shop), params: order_params(pickup_time)
+    post shop_orders_url(@shop), params: order_params(pickup_time), headers: customer_auth_headers
     assert_response :created
 
-    post shop_orders_url(@shop), params: order_params(pickup_time, phone: "5550000002")
+    post shop_orders_url(@shop), params: order_params(pickup_time, phone: "5550000002"), headers: customer_auth_headers
     assert_response :unprocessable_entity
     assert_equal 1, SlotReservation.count
   end
@@ -92,7 +92,7 @@ class Public::PickupSlotsControllerTest < ActionDispatch::IntegrationTest
       Time.zone.local(tuesday.year, tuesday.month, tuesday.day, 6, 0)
     end
 
-    post shop_orders_url(@shop), params: order_params(pickup_time)
+    post shop_orders_url(@shop), params: order_params(pickup_time), headers: customer_auth_headers
 
     assert_response :unprocessable_entity
   end
@@ -126,7 +126,7 @@ class Public::PickupSlotsControllerTest < ActionDispatch::IntegrationTest
       Time.zone.local(tuesday.year, tuesday.month, tuesday.day, 7, 0)
     end
 
-    post shop_orders_url(@shop), params: order_params(pickup_time)
+    post shop_orders_url(@shop), params: order_params(pickup_time), headers: customer_auth_headers
 
     assert_response :unprocessable_entity
   end
@@ -150,5 +150,12 @@ class Public::PickupSlotsControllerTest < ActionDispatch::IntegrationTest
         items: [ { menu_item_id: @item.id, quantity: 1, modifier_option_ids: [] } ]
       }
     }
+  end
+
+  def customer_auth_headers
+    @customer_user ||= User.create!(email: "pickup-customer@example.com", password: "password123")
+    Customer.find_or_create_by!(user: @customer_user)
+    token = JsonWebToken.encode(user_id: @customer_user.id)
+    { "Authorization" => "Bearer #{token}" }
   end
 end
