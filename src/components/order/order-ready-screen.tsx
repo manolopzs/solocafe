@@ -15,7 +15,7 @@ export function showsReadyScreen(status: OrderStatus): boolean {
   return status === 'ready'
 }
 
-/** First word of the name the customer gave at checkout, or null if none. */
+/** First word of the account name attached to the order, or null if none. */
 export function readyFirstName(customerName: string | null | undefined): string | null {
   const first = customerName?.trim().split(/\s+/)[0]
   return first ? first : null
@@ -72,7 +72,7 @@ export function OrderReadyScreen({ order, menuHref }: { order: ReadyOrder; menuH
           />
         </div>
 
-        {signedIn ? (
+        {order.payment_status !== 'pay_at_counter' && (signedIn ? (
           <section className="mt-3 rounded-code bg-listo-card px-5 pb-5 pt-5" data-testid="ready-stamp">
             <div className="flex items-baseline justify-between gap-3">
               <p className="text-[22px] font-semibold leading-7 tracking-[-0.015em]">+1 stamp</p>
@@ -119,7 +119,7 @@ export function OrderReadyScreen({ order, menuHref }: { order: ReadyOrder; menuH
               Sign up
             </Link>
           </section>
-        )}
+        ))}
 
         <section className="mt-3 overflow-hidden rounded-2xl bg-listo-card text-left text-foreground" data-testid="ready-details">
           <button

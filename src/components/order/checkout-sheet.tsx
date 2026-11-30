@@ -1,53 +1,16 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { PhosphorIcon } from '@/components/icons/phosphor'
-import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { Sheet } from '@/components/ui/sheet'
 import { checkoutBlockedCopy } from '@/lib/ordering'
-import { dialPrefixForLocale } from '@/lib/phone'
 import { QuantityStepper } from '@/components/order/quantity-stepper'
 import { MenuTileImage } from '@/components/order/menu-tile-image'
-import { updateCustomerProfile } from '@/server/actions/customers'
 import type { CartViewLine } from '@/components/order/cart-sheet'
 import type { Customer, Shop } from '@/types'
-
-function PhoneField({
-  value,
-  onChange,
-  locale,
-  required = false,
-}: {
-  value: string
-  onChange: (value: string) => void
-  locale?: string | null
-  required?: boolean
-}) {
-  return (
-    <div>
-      <label htmlFor="customerPhone" className="block text-body-sm font-semibold text-foreground">
-        Phone {required && <span className="text-muted-foreground">*</span>}
-      </label>
-      <div className="relative mt-1.5">
-        <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base text-muted-foreground" aria-hidden="true">
-          {dialPrefixForLocale(locale)}
-        </span>
-        <Input
-          id="customerPhone"
-          type="tel"
-          autoComplete="tel"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder="612 345 678"
-          className="pl-16"
-        />
-      </div>
-    </div>
-  )
-}
 
 export function CheckoutSheet({
   open,
@@ -86,77 +49,25 @@ export function CheckoutSheet({
   onRedeemLoyalty?: (value: boolean) => void
   onQuantity: (index: number, quantity: number) => void
   onRemove: (index: number) => void
-  onSubmit: (input: {
-    customerName: string
-    customerPhone: string
-    pickupType: 'asap'
-    redeemLoyalty?: boolean
-  }) => void
+  onSubmit: (input: { pickupType: 'asap'; redeemLoyalty?: boolean }) => void
 }) {
+  const router = useRouter()
   const isSignedIn = customer !== null
-  const [customerName, setCustomerName] = useState(customer?.name ?? '')
-  const [customerPhone, setCustomerPhone] = useState(customer?.phone ?? '')
-  const [editingIdentity, setEditingIdentity] = useState(false)
-  const [nameError, setNameError] = useState<string | null>(null)
-  const [localError, setLocalError] = useState<string | null>(null)
-  const [savingPhone, setSavingPhone] = useState(false)
-
   const displayName = customer?.name?.trim() || customer?.email || 'your account'
-  const needsPhone = isSignedIn && !customer?.phone && !customerPhone.trim()
   const asapBlocked = shop.ordering?.asap_available === false
   const blockedCopy = checkoutBlockedCopy(blockedReason)
 
-  const submit = async () => {
-    setLocalError(null)
-    setNameError(null)
-
-    const name = customerName.trim()
-    const phone = customerPhone.trim()
-
-    if (!isSignedIn || editingIdentity) {
-      if (!name) {
-        setNameError('Enter your name')
-        return
-      }
-    }
-
-    if (isSignedIn && needsPhone && !phone) {
-      setLocalError('Add your phone number to continue')
+  const submit = () => {
+    if (!isSignedIn) {
+      const next = `/${shop.slug}?cart=1`
+      router.push(`/account/signup?next=${encodeURIComponent(next)}`)
       return
     }
 
-    if (isSignedIn && customer && !customer.phone && phone) {
-      setSavingPhone(true)
-      try {
-        const formData = new FormData()
-        formData.set('name', name || customer.name || '')
-        formData.set('phone', phone)
-        await updateCustomerProfile(formData)
-      } catch (err) {
-        setSavingPhone(false)
-        setLocalError(err instanceof Error ? err.message : "We couldn't save your phone")
-        return
-      }
-      setSavingPhone(false)
-    }
-
-    const resolvedName =
-      isSignedIn && !editingIdentity
-        ? (customer?.name?.trim() || customer?.email || name)
-        : name
-    const resolvedPhone =
-      isSignedIn && !editingIdentity ? (customer?.phone ?? phone) : phone
-
-    onSubmit({
-      customerName: resolvedName,
-      customerPhone: resolvedPhone,
-      pickupType: 'asap',
-      redeemLoyalty,
-    })
+    onSubmit({ pickupType: 'asap', redeemLoyalty })
   }
 
-  const canSubmit =
-    lines.length > 0 && !loading && !savingPhone && !blockedReason && !asapBlocked
+  const canSubmit = lines.length > 0 && !loading && !blockedReason && !asapBlocked
 
   return (
     <Sheet
@@ -167,9 +78,9 @@ export function CheckoutSheet({
       className="!bg-background sm:left-1/2 sm:right-auto sm:top-auto sm:w-full sm:max-w-[var(--phone-col)] sm:-translate-x-1/2 sm:rounded-t-[24px]"
       footer={
         <div className="space-y-3">
-          {(localError || error || previewError) && (
+          {(error || previewError) && (
             <Notice tone="danger">
-              {localError || error || previewError}
+              {error || previewError}
             </Notice>
           )}
           {previewError && onRefreshPreview && (
@@ -192,7 +103,7 @@ export function CheckoutSheet({
           <Button
             onClick={() => void submit()}
             disabled={!canSubmit}
-            loading={loading || savingPhone}
+            loading={loading}
             variant="cta"
             size="lg"
             className="w-full touch-manipulation"
@@ -255,69 +166,11 @@ export function CheckoutSheet({
           </div>
         )}
 
-        <div className="space-y-4 pt-3">
-          {isSignedIn && !editingIdentity ? (
-            <>
-              <p className="rounded-2xl bg-surface px-4 py-3.5 text-sm text-foreground">
-                Order for <span className="font-medium">{displayName}</span>
-                {' · '}
-                <button
-                  type="button"
-                  onClick={() => setEditingIdentity(true)}
-                  className="font-medium text-accent underline underline-offset-2"
-                >
-                  change
-                </button>
-              </p>
-              {needsPhone && (
-                <PhoneField value={customerPhone} onChange={setCustomerPhone} locale={shop.locale} required />
-              )}
-            </>
-          ) : (
-            <>
-              <div>
-                <label htmlFor="customerName" className="block text-body-sm font-semibold text-foreground">
-                  Name
-                </label>
-                <Input
-                  id="customerName"
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(event) => {
-                    setCustomerName(event.target.value)
-                    setNameError(null)
-                  }}
-                  placeholder="What is your name?"
-                  aria-invalid={nameError ? true : undefined}
-                  aria-describedby={nameError ? 'customerName-error' : undefined}
-                  className="mt-1.5"
-                />
-                {nameError && (
-                  <p id="customerName-error" role="alert" className="mt-1.5 text-body-sm text-danger">
-                    {nameError}
-                  </p>
-                )}
-              </div>
-              <PhoneField value={customerPhone} onChange={setCustomerPhone} locale={shop.locale} />
-            </>
-          )}
-
-          {isSignedIn && editingIdentity && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingIdentity(false)
-                setCustomerName(customer?.name ?? '')
-                setCustomerPhone(customer?.phone ?? '')
-                setNameError(null)
-              }}
-              className="text-sm font-medium text-accent underline underline-offset-2"
-            >
-              Use saved details
-            </button>
-          )}
-        </div>
+        {isSignedIn && (
+          <p className="pt-3 text-center text-body-sm text-muted-foreground">
+            Ordering as <span className="font-medium text-foreground">{displayName}</span>
+          </p>
+        )}
 
         {rewardText && (
           <label className="flex min-h-14 items-start gap-3 rounded-2xl bg-surface p-4 text-sm">

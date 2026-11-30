@@ -21,9 +21,9 @@ class Order < ApplicationRecord
   before_validation :normalize_customer_email
 
   def guest_contact_present
-    return if customer_name.present? || customer_phone.present? || customer_email.present?
+    return if customer_phone.present? || customer_email.present?
 
-    errors.add(:base, "a guest name or contact phone or email is required")
+    errors.add(:base, "a contact phone or email is required")
   end
 
   enum :status, {

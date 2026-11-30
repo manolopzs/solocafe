@@ -149,6 +149,15 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes order_ids, @other_order.id
   end
 
+  test "staff order list includes pay at counter orders" do
+    counter = create_order(@shop, payment_status: "pay_at_counter")
+
+    get shop_orders_url(@shop), headers: auth_headers
+
+    assert_response :success
+    assert_includes response.parsed_body["orders"].map { |order| order["id"] }, counter.id
+  end
+
   test "staff cannot list another shop orders" do
     get shop_orders_url(@other_shop), headers: auth_headers
     assert_response :forbidden
@@ -298,44 +307,30 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Too many attempts. Please wait a few minutes and try again.", response.parsed_body["error"]
   end
 
-  test "guest checkout stores an optional receipt email" do
+  test "guest checkout returns sign in required and does not create an order" do
     item = MenuItem.create!(shop: @shop, name: "Café", description: "Café con leche", price_cents: 280, prep_time_min: 4, is_active: true, is_86ed: false)
 
+    assert_no_difference -> { TenantScoped.unscoped_for_system { Order.count } } do
+      travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
+        post shop_orders_url(@shop), params: asap_order_params(item)
+      end
+    end
+
+    assert_response :unauthorized
+    assert_equal "sign_in_required", response.parsed_body["error"]
+  end
+
+  test "signed-in customer name falls back to the email local part" do
+    user = User.create!(email: "fallback@example.com", password: "password123")
+    Customer.create!(user: user, name: "")
+    item = MenuItem.create!(shop: @shop, name: "Latte", price_cents: 4500, prep_time_min: 6, is_active: true, is_86ed: false)
+
     travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
-      post shop_orders_url(@shop), params: {
-        order: {
-          customer_name: "Ana",
-          customer_phone: "600111222",
-          customer_email: " Ana@Cafe.test ",
-          pickup_type: "asap",
-          items: [ { menu_item_id: item.id, quantity: 1, modifier_option_ids: [] } ]
-        }
-      }
+      post shop_orders_url(@shop), params: asap_order_params(item), headers: customer_auth_headers(user)
     end
 
     assert_response :created
-    created = TenantScoped.unscoped_for_system { Order.find(response.parsed_body.dig("order", "id")) }
-    assert_equal "ana@cafe.test", created.customer_email
-    assert_equal "ana@cafe.test", response.parsed_body.dig("order", "customer_email")
-    assert_equal "Café", response.parsed_body.dig("order", "items", 0, "item_name_snapshot")
-  end
-
-  test "guest checkout rejects a malformed receipt email" do
-    item = MenuItem.create!(shop: @shop, name: "Latte", price_cents: 280, prep_time_min: 4, is_active: true, is_86ed: false)
-
-    travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
-      post shop_orders_url(@shop), params: {
-        order: {
-          customer_name: "Ana",
-          customer_email: "no-es-un-correo",
-          pickup_type: "asap",
-          items: [ { menu_item_id: item.id, quantity: 1, modifier_option_ids: [] } ]
-        }
-      }
-    end
-
-    assert_response :unprocessable_entity
-    assert_equal 0, TenantScoped.unscoped_for_system { Order.where(customer_name: "Ana").count }
+    assert_equal "fallback", response.parsed_body.dig("order", "customer_name")
   end
 
   test "public order show accepts a valid access token and hides the phone" do
@@ -376,98 +371,46 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "guest checkout does not attach an order to an existing customer by phone" do
-    user = User.create!(email: "ana@example.com", password: "password123")
-    customer = Customer.create!(user: user, name: "Ana", phone: "5551234567")
-    item = MenuItem.create!(shop: @shop, name: "Latte", price_cents: 4500, prep_time_min: 6, is_active: true, is_86ed: false)
-
-    travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
-      post shop_orders_url(@shop), params: {
-        order: {
-          customer_name: "Otra persona",
-          customer_phone: "5551234567",
-          pickup_type: "asap",
-          items: [ { menu_item_id: item.id, quantity: 1, modifier_option_ids: [] } ]
-        }
-      }
-    end
-
-    assert_response :created
-    Current.shop = @shop
-    created = Order.find(response.parsed_body.dig("order", "id"))
-    assert_nil created.customer_id
-    assert_equal "5551234567", created.customer_phone
-    assert_equal 0, customer.orders.count
-    assert_not response.parsed_body["order"].key?("customer_phone")
-  end
-
-  test "guest checkout accepts a name without contact details and still requires the name" do
-    item = MenuItem.create!(shop: @shop, name: "Latte", price_cents: 4500, prep_time_min: 6, is_active: true, is_86ed: false)
-
-    travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
-      post shop_orders_url(@shop), params: {
-        order: {
-          customer_name: "Ana",
-          pickup_type: "asap",
-          items: [ { menu_item_id: item.id, quantity: 1, modifier_option_ids: [] } ]
-        }
-      }
-    end
-
-    assert_response :created
-    body = response.parsed_body["order"]
-    assert_equal "received", body["status"]
-    assert_equal "pay_at_counter", body["payment_status"]
-    created = TenantScoped.unscoped_for_system { Order.find(body["id"]) }
-    assert_equal 1, TenantScoped.unscoped_for_system {
-      Event.where(order: created, event_type: "order.kitchen_new").count
-    }
-
-    travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
-      post shop_orders_url(@shop), params: {
-        order: {
-          customer_phone: "5550001111",
-          pickup_type: "asap",
-          items: [ { menu_item_id: item.id, quantity: 1, modifier_option_ids: [] } ]
-        }
-      }
-    end
-
-    assert_response :unprocessable_entity
-  end
-
-  test "signed-in customer can create an order without repeating identity fields" do
+  test "signed-in customer creates a counter order using only the account identity" do
     user = User.create!(email: "signedin@example.com", password: "password123")
     customer = Customer.create!(user: user, name: "Ana", phone: "5559998888")
     item = MenuItem.create!(shop: @shop, name: "Latte", price_cents: 4500, prep_time_min: 6, is_active: true, is_86ed: false)
-    token = JsonWebToken.encode(user_id: user.id)
 
     travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
       post shop_orders_url(@shop),
         params: {
           order: {
+            customer_name: "Someone else",
+            customer_phone: "5550000000",
+            customer_email: "other@example.com",
             pickup_type: "asap",
             items: [ { menu_item_id: item.id, quantity: 1, modifier_option_ids: [] } ]
           }
         },
-        headers: { "Authorization" => "Bearer #{token}" }
+        headers: customer_auth_headers(user)
     end
 
     assert_response :created
     body = response.parsed_body["order"]
     created = TenantScoped.unscoped_for_system { Order.find(body["id"]) }
+    assert_equal "received", created.status
+    assert_equal "pay_at_counter", created.payment_status
     assert_equal customer.id, created.customer_id
     assert_equal "Ana", created.customer_name
     assert_equal "5559998888", created.customer_phone
     assert_equal "signedin@example.com", created.customer_email
+    assert_equal 1, TenantScoped.unscoped_for_system {
+      Event.where(order: created, event_type: "order.kitchen_new").count
+    }
     assert_equal 0, TenantScoped.unscoped_for_system { LoyaltyStamp.where(order: created).count }
+    assert_not body.key?("customer_phone")
   end
 
   test "asap checkout is rejected when the shop is closed" do
     item = MenuItem.create!(shop: @shop, name: "Latte", price_cents: 4500, prep_time_min: 5, is_active: true, is_86ed: false)
 
     travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 22, 0, 0) do
-      post shop_orders_url(@shop), params: asap_order_params(item)
+      post shop_orders_url(@shop), params: asap_order_params(item), headers: customer_auth_headers
     end
 
     assert_response :unprocessable_entity
@@ -479,7 +422,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     item = MenuItem.create!(shop: @shop, name: "Latte", price_cents: 4500, prep_time_min: 5, is_active: true, is_86ed: false)
 
     travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
-      post shop_orders_url(@shop), params: asap_order_params(item)
+      post shop_orders_url(@shop), params: asap_order_params(item), headers: customer_auth_headers
     end
 
     assert_response :unprocessable_entity
@@ -506,12 +449,10 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
       post shop_orders_url(@shop), params: {
         order: {
-          customer_name: "Ana",
-          customer_phone: "5550001111",
           pickup_type: "asap",
           items: [ { menu_item_id: latte.id, quantity: 2, modifier_option_ids: [] } ]
         }
-      }
+      }, headers: customer_auth_headers
     end
 
     assert_response :created
@@ -680,6 +621,13 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
 
   def auth_headers
     { "Authorization" => "Bearer #{@token}" }
+  end
+
+  def customer_auth_headers(user = nil)
+    user ||= User.create!(email: "checkout@example.com", password: "password123")
+    Customer.find_or_create_by!(user: user)
+    token = JsonWebToken.encode(user_id: user.id)
+    { "Authorization" => "Bearer #{token}" }
   end
 
   def create_order(shop, status: "received", payment_status: "succeeded")

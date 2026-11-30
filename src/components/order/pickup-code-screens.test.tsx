@@ -53,8 +53,24 @@ describe('"Notify me" on the tracker', () => {
     ;(globalThis as { Notification?: unknown }).Notification = original
   })
 
-  it('keeps the bell inline, left of the label', () => {
+  it('hides the notification button without a VAPID key', () => {
     render(<OrderStatusClient initialOrder={{ ...order, status: 'preparing' }} />)
+    expect(screen.queryByText("Notify me when it's ready")).not.toBeInTheDocument()
+  })
+
+  it('hides the notification button for counter orders', () => {
+    render(<OrderStatusClient
+      initialOrder={{ ...order, status: 'preparing', payment_status: 'pay_at_counter' }}
+      vapidPublicKey="public-key"
+    />)
+    expect(screen.queryByText("Notify me when it's ready")).not.toBeInTheDocument()
+  })
+
+  it('keeps the bell inline for paid orders when push is configured', () => {
+    render(<OrderStatusClient
+      initialOrder={{ ...order, status: 'preparing', payment_status: 'succeeded' }}
+      vapidPublicKey="public-key"
+    />)
     const label = screen.getByText("Notify me when it's ready")
     expect(label).toHaveClass('inline-flex', 'items-center', 'gap-2')
     expect(label.firstElementChild?.tagName.toLowerCase()).toBe('svg')

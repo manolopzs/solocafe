@@ -1,8 +1,9 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { Suspense, useActionState, useState } from 'react'
 import { phonePlaceholder } from '@/lib/phone'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { accountSignupAction } from '@/server/actions/account-auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,8 +14,14 @@ import { SignupError } from '@/components/auth/signup-error'
 import { SoloCafeWordmark } from '@/components/brand/solo-cafe-logo'
 
 export default function AccountSignupPage() {
+  return <Suspense fallback={null}><AccountSignupForm /></Suspense>
+}
+
+function AccountSignupForm() {
   const [state, formAction, pending] = useActionState(accountSignupAction, null)
   const [showPassword, setShowPassword] = useState(false)
+  const next = useSearchParams().get('next')
+  const loginHref = next ? `/account/login?next=${encodeURIComponent(next)}` : '/account/login'
 
   return (
     <main className="flex min-h-screen flex-col bg-background px-5 py-8">
@@ -27,6 +34,7 @@ export default function AccountSignupPage() {
         <p className="mt-2 text-base leading-6 text-muted-foreground">Save your history and reorder your favorites in seconds.</p>
 
         <form action={formAction} className="mt-8 space-y-4">
+          {next && <input type="hidden" name="next" value={next} />}
           <div>
             <Label htmlFor="name">Name</Label>
             <Input id="name" name="name" type="text" required autoComplete="name" placeholder="Alex Smith" className="mt-1.5" />
@@ -63,7 +71,7 @@ export default function AccountSignupPage() {
             </div>
           </div>
 
-          {state?.error && <SignupError state={state} loginHref="/account/login" recoverHref="/auth/forgot-password" />}
+          {state?.error && <SignupError state={state} loginHref={loginHref} recoverHref="/auth/forgot-password" />}
 
           <Button type="submit" disabled={pending} size="lg" className="w-full">
             {pending ? 'Creating account...' : 'Sign up free'}
@@ -72,7 +80,7 @@ export default function AccountSignupPage() {
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already have an account?{' '}
-          <Link href="/account/login" className="font-medium text-accent underline underline-offset-2">
+          <Link href={loginHref} className="font-medium text-accent underline underline-offset-2">
             Log in
           </Link>
         </p>

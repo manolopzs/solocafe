@@ -33,4 +33,15 @@ describe('customer login page', () => {
       '/auth/forgot-password?from=account',
     )
   })
+
+  it('carries next through the form and signup link', () => {
+    search = 'next=%2Fmain%3Fcart%3D1'
+    render(<AccountLoginPage />)
+
+    expect(screen.getByDisplayValue('/main?cart=1')).toHaveAttribute('name', 'next')
+    expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute(
+      'href',
+      '/account/signup?next=%2Fmain%3Fcart%3D1',
+    )
+  })
 })

@@ -52,6 +52,7 @@ export function OrderPageClient({
   recentOrders,
   usualOrder,
   livePreview = true,
+  cartOpen = false,
   onCreateOrder,
 }: {
   shop: Shop
@@ -67,11 +68,10 @@ export function OrderPageClient({
   recentOrders: Order[]
   usualOrder?: UsualOrder | null
   livePreview?: boolean
+  cartOpen?: boolean
   onCreateOrder?: (input: {
     shop_id: string
-    customer_name: string
-    customer_phone: string
-    customer_email?: string
+    shop_slug: string
     pickup_type: 'asap' | 'scheduled'
     pickup_slot_date?: string
     pickup_slot_start_time?: string
@@ -91,6 +91,7 @@ export function OrderPageClient({
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(() => (reorderLines?.length ?? 0) > 0)
+  const [cartReturnDismissed, setCartReturnDismissed] = useState(false)
   const [redeemLoyalty, setRedeemLoyalty] = useState(false)
   const [addedItemId, setAddedItemId] = useState<string | null>(null)
   const [bagPulse, setBagPulse] = useState(0)
@@ -302,18 +303,12 @@ export function OrderPageClient({
     setSheetOpen(true)
   }
 
-  const handleSubmit = async (input: {
-    customerName: string
-    customerPhone: string
-    pickupType: 'asap'
-    redeemLoyalty?: boolean
-  }) => {
+  const handleSubmit = async (input: { pickupType: 'asap'; redeemLoyalty?: boolean }) => {
     setLoading(true)
     setError(null)
     const payload = {
       shop_id: shop.id,
-      customer_name: input.customerName,
-      customer_phone: input.customerPhone,
+      shop_slug: shop.slug,
       pickup_type: input.pickupType,
       redeem_loyalty: input.redeemLoyalty === true && canRedeem,
       items: cart.lines.map((line) => ({
@@ -328,7 +323,7 @@ export function OrderPageClient({
       cart.clear()
     } catch (err) {
       if (isNextRedirect(err)) {
-        cart.clear()
+        if (!isAccountSignupRedirect(err)) cart.clear()
         throw err
       }
       setLoading(false)
@@ -336,7 +331,7 @@ export function OrderPageClient({
     }
   }
 
-  const sheetsOpen = sheetOpen
+  const sheetsOpen = sheetOpen || (cartOpen && !cartReturnDismissed && cart.lines.length > 0)
   const menuIsEmpty = visibleCategories.length === 0 && uncategorizedItems.length === 0
 
   return (
@@ -566,8 +561,11 @@ export function OrderPageClient({
       )}
 
       <CheckoutSheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        open={sheetsOpen}
+        onClose={() => {
+          setSheetOpen(false)
+          setCartReturnDismissed(true)
+        }}
         shop={{ ...shop, ordering: liveOrdering }}
         customer={customer}
         lines={viewLines}
@@ -606,6 +604,12 @@ function isNextRedirect(error: unknown) {
     'digest' in error &&
     String((error as { digest?: string }).digest).startsWith('NEXT_REDIRECT')
   )
+}
+
+function isAccountSignupRedirect(error: unknown) {
+  if (typeof error !== 'object' || error === null) return false
+  const redirect = error as { digest?: string; message?: string }
+  return String(redirect.digest ?? redirect.message ?? '').includes('/account/signup')
 }
 
 function linesFromOrder(order: Order): StoredCartLine[] {

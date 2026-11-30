@@ -245,7 +245,7 @@ export function OrderStatusClient({
           </Button>
         )}
 
-        {notificationPermission === 'default' && order.status !== 'cancelled' && order.status !== 'picked_up' && (
+        {vapidPublicKey && order.payment_status !== 'pay_at_counter' && notificationPermission === 'default' && order.status !== 'cancelled' && order.status !== 'picked_up' && (
           <Button variant="outline" className="mt-3 w-full border-[1.5px]" onClick={() => void requestNotification()}>
             <span className="inline-flex items-center gap-2">
               <PhosphorIcon name="bell" className="h-[18px] w-[18px]" />

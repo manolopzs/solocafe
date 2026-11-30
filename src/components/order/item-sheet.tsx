@@ -119,7 +119,7 @@ export function ItemSheet({
           const useSegmented = group.max_select === 1 && groupOptions.length <= 4
           const multiple = group.max_select > 1
           return (
-            <fieldset key={group.id} className="mt-6">
+            <fieldset key={group.id} className="mt-8">
               <legend className="flex w-full items-baseline justify-between gap-3">
                 <span className="text-base font-medium text-foreground">{group.name}</span>
                 <span className="text-xs text-muted-foreground">
