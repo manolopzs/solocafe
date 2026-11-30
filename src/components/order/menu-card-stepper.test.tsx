@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { ProductCard } from './product-card'
+import { menuItemsInDisplayOrder } from './menu-tile-image'
 import { BagBar } from './bag-bar'
 import { useShopCart } from './hooks/use-shop-cart'
 import type { MenuItem } from '@/types'
@@ -52,6 +53,39 @@ test('shows a stepper with the bag quantity and keeps the full price visible', (
   fireEvent.click(screen.getByRole('button', { name: 'Remove Café con leche' }))
   expect(onQuickAdd).toHaveBeenCalledTimes(1)
   expect(onDecrement).toHaveBeenCalledTimes(1)
+})
+
+test('placeholder-only items use a text row with the same price and stepper', () => {
+  const onQuickAdd = jest.fn()
+  const onDecrement = jest.fn()
+  card({ item: { ...item, name: 'Herbal tea' }, quantity: 2, onQuickAdd, onDecrement })
+
+  const row = screen.getByTestId('menu-text-row')
+  expect(row).toHaveClass('min-h-16')
+  expect(row.querySelector('img')).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Herbal tea' })).toBeInTheDocument()
+  expect(screen.getByText('3,00 €')).toBeInTheDocument()
+  expect(screen.getByRole('group', { name: 'Quantity of Herbal tea' })).toHaveTextContent('2')
+  fireEvent.click(screen.getByRole('button', { name: 'Add Herbal tea' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Herbal tea' }))
+  expect(onQuickAdd).toHaveBeenCalledTimes(1)
+  expect(onDecrement).toHaveBeenCalledTimes(1)
+})
+
+test('mixed categories keep photo tiles first and preserve order within each layout', () => {
+  const items = [
+    { id: 'text-1', name: 'Herbal tea', image_url: null },
+    { id: 'photo-1', name: 'House special', image_url: '/house-special.jpg' },
+    { id: 'text-2', name: 'Sparkling water', image_url: null },
+    { id: 'cutout-1', name: 'Latte', image_url: null },
+  ]
+
+  expect(menuItemsInDisplayOrder(items).map((item) => item.id)).toEqual([
+    'photo-1',
+    'cutout-1',
+    'text-1',
+    'text-2',
+  ])
 })
 
 test('items with options have no quick-add and keep opening the item sheet', () => {

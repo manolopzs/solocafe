@@ -65,6 +65,13 @@ describe('Ready screen on the order status page', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Ready!$/)
   })
 
+  it('centers the main content and links Back to menu to the order shop', () => {
+    render(<OrderStatusClient initialOrder={readyOrder()} />)
+
+    expect(screen.getByTestId('ready-main-content')).toHaveClass('flex-1', 'justify-center')
+    expect(screen.getByRole('link', { name: 'Back to menu' })).toHaveAttribute('href', '/prueba')
+  })
+
   it('hides "Notify me" and sits above the tab bar once ready', () => {
     render(<OrderStatusClient initialOrder={readyOrder()} />)
     expect(screen.queryByText('Notify me when it is ready')).not.toBeInTheDocument()

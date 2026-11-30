@@ -20,6 +20,7 @@ test('customer signup carries next through the form and login link', () => {
   render(<AccountSignupPage />)
 
   expect(screen.getByDisplayValue('/main?cart=1')).toHaveAttribute('name', 'next')
+  expect(screen.getByLabelText('Phone')).toHaveAttribute('placeholder', '+34 600 000 000')
   expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute(
     'href',
     '/account/login?next=%2Fmain%3Fcart%3D1',

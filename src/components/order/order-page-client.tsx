@@ -19,6 +19,7 @@ import { CategoryTabs } from '@/components/order/category-tabs'
 import { CheckoutSheet } from '@/components/order/checkout-sheet'
 import { ItemSheet } from '@/components/order/item-sheet'
 import { ProductCard } from '@/components/order/product-card'
+import { hasMenuTileImage, menuItemsInDisplayOrder } from '@/components/order/menu-tile-image'
 import { ShopStatusBanner } from '@/components/order/shop-status'
 import { SoloCafeWordmark } from '@/components/brand/solo-cafe-logo'
 import { UsualOrderButton } from '@/components/order/usual-order-button'
@@ -334,6 +335,39 @@ export function OrderPageClient({
   const sheetsOpen = sheetOpen || (cartOpen && !cartReturnDismissed && cart.lines.length > 0)
   const menuIsEmpty = visibleCategories.length === 0 && uncategorizedItems.length === 0
 
+  const renderMenuItems = (categoryItems: MenuItem[]) => {
+    const orderedItems = menuItemsInDisplayOrder(categoryItems)
+    const photoItems = orderedItems.filter(hasMenuTileImage)
+    const textItems = orderedItems.filter((item) => !hasMenuTileImage(item))
+    const renderItem = (item: MenuItem) => (
+      <ProductCard
+        key={item.id}
+        item={item}
+        customizable={groupsForItem(item.id).length > 0}
+        isFavorite={favoriteIds.has(item.id)}
+        showFavorite={customer !== null}
+        onClick={() => setActiveItem(item)}
+        onQuickAdd={() => quickAdd(item)}
+        quantity={plainQuantities.get(item.id) ?? 0}
+        onDecrement={() => quickRemove(item)}
+        onToggleFavorite={() => void toggleFavorite(item.id)}
+        formatPrice={formatPrice}
+        highlight={addedItemId === item.id}
+      />
+    )
+
+    return (
+      <>
+        {photoItems.map(renderItem)}
+        {textItems.length > 0 && (
+          <div className="col-span-2 divide-y divide-border" data-testid="menu-text-list">
+            {textItems.map(renderItem)}
+          </div>
+        )}
+      </>
+    )
+  }
+
   return (
     <div className="pb-bag min-h-screen bg-background">
       <div ref={headerRef} className="shop-top-bar sticky top-0 z-30" data-scrolled={scrolled}>
@@ -503,22 +537,7 @@ export function OrderPageClient({
                 <h2 className="shop-display-font text-h2 text-heading">{storefrontCategoryName(category.name)}</h2>
               )}
               <div className={[showCategoryHeadings ? 'mt-3' : '', 'grid grid-cols-2 gap-x-3 gap-y-5'].join(' ')}>
-                {categoryItems.map((item) => (
-                  <ProductCard
-                    key={item.id}
-                    item={item}
-                    customizable={groupsForItem(item.id).length > 0}
-                    isFavorite={favoriteIds.has(item.id)}
-                    showFavorite={customer !== null}
-                    onClick={() => setActiveItem(item)}
-                    onQuickAdd={() => quickAdd(item)}
-                    quantity={plainQuantities.get(item.id) ?? 0}
-                    onDecrement={() => quickRemove(item)}
-                    onToggleFavorite={() => void toggleFavorite(item.id)}
-                    formatPrice={formatPrice}
-                    highlight={addedItemId === item.id}
-                  />
-                ))}
+                {renderMenuItems(categoryItems)}
               </div>
             </section>
           )
@@ -528,22 +547,7 @@ export function OrderPageClient({
           <section ref={setRef('uncategorized')} className="scroll-mt-16 pb-8">
             {showCategoryHeadings && <h2 className="shop-display-font text-h2 text-heading">Others</h2>}
             <div className={[showCategoryHeadings ? 'mt-3' : '', 'grid grid-cols-2 gap-x-3 gap-y-5'].join(' ')}>
-              {uncategorizedItems.map((item) => (
-                <ProductCard
-                  key={item.id}
-                  item={item}
-                  customizable={groupsForItem(item.id).length > 0}
-                  isFavorite={favoriteIds.has(item.id)}
-                  showFavorite={customer !== null}
-                  onClick={() => setActiveItem(item)}
-                  onQuickAdd={() => quickAdd(item)}
-                  quantity={plainQuantities.get(item.id) ?? 0}
-                  onDecrement={() => quickRemove(item)}
-                  onToggleFavorite={() => void toggleFavorite(item.id)}
-                  formatPrice={formatPrice}
-                  highlight={addedItemId === item.id}
-                />
-              ))}
+              {renderMenuItems(uncategorizedItems)}
             </div>
           </section>
         )}
