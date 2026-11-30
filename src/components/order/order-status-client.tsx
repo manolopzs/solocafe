@@ -239,7 +239,7 @@ export function OrderStatusClient({
           </div>
         )}
 
-        {order.status === 'pending_payment' && !confirmingPayment && accessToken && (
+        {order.status === 'pending_payment' && order.payment_status !== 'pay_at_counter' && !confirmingPayment && accessToken && (
           <Button asChild size="lg" className="mt-6 w-full">
             <Link href={`/checkout/${order.id}?token=${encodeURIComponent(accessToken)}`}>Complete payment</Link>
           </Button>

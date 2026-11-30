@@ -84,4 +84,18 @@ describe('payment return goes to the tracker', () => {
     expect(screen.getByRole('heading', { name: 'Payment pending' })).toBeInTheDocument()
     expect(screen.getByText('Complete payment')).toBeInTheDocument()
   })
+
+  it('never shows a payment link for a pay-at-counter order', () => {
+    const counterOrder = {
+      ...pendingOrder,
+      status: 'received',
+      payment_status: 'pay_at_counter',
+    } as Order & { items: [] }
+
+    render(<OrderStatusClient initialOrder={counterOrder} accessToken="tok" />)
+
+    expect(screen.getByRole('heading', { name: "We've received your order" })).toBeInTheDocument()
+    expect(screen.queryByText('Complete payment')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /pay|payment/i })).not.toBeInTheDocument()
+  })
 })

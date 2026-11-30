@@ -75,7 +75,6 @@ export function OrderPageClient({
     pickup_type: 'asap' | 'scheduled'
     pickup_slot_date?: string
     pickup_slot_start_time?: string
-    special_instructions: string
     redeem_loyalty?: boolean
     items: { menu_item_id: string; quantity: number; modifier_option_ids: string[] }[]
   }) => Promise<void> | void
@@ -306,8 +305,6 @@ export function OrderPageClient({
   const handleSubmit = async (input: {
     customerName: string
     customerPhone: string
-    customerEmail: string
-    specialInstructions: string
     pickupType: 'asap'
     redeemLoyalty?: boolean
   }) => {
@@ -317,9 +314,7 @@ export function OrderPageClient({
       shop_id: shop.id,
       customer_name: input.customerName,
       customer_phone: input.customerPhone,
-      customer_email: input.customerEmail,
       pickup_type: input.pickupType,
-      special_instructions: input.specialInstructions,
       redeem_loyalty: input.redeemLoyalty === true && canRedeem,
       items: cart.lines.map((line) => ({
         menu_item_id: line.itemId,

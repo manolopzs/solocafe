@@ -25,7 +25,6 @@ const createOrderSchema = z.object({
   pickup_type: z.enum(['asap', 'scheduled']).default('asap'),
   pickup_slot_date: z.string().optional(),
   pickup_slot_start_time: z.string().optional(),
-  special_instructions: z.string().max(500).optional(),
   redeem_loyalty: z.boolean().optional(),
   items: z.array(cartItemSchema).min(1),
 })
@@ -40,7 +39,6 @@ export async function createOrder(input: CreateOrderInput) {
     customer_phone: parsed.customer_phone,
     customer_email: parsed.customer_email,
     pickup_type: parsed.pickup_type,
-    special_instructions: parsed.special_instructions,
     redeem_loyalty: parsed.redeem_loyalty === true,
     items: parsed.items.map((item) => ({
       menu_item_id: item.menu_item_id,
@@ -59,7 +57,7 @@ export async function createOrder(input: CreateOrderInput) {
     { order: orderBody }
   )
 
-  redirect(`/checkout/${data.order.id}?token=${encodeURIComponent(data.order.access_token)}`)
+  redirect(`/order/${data.order.id}?token=${encodeURIComponent(data.order.access_token)}`)
 }
 
 export async function previewPublicCart(input: {

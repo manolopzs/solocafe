@@ -69,9 +69,10 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, Event.where(order: @order, event_type: "order.kitchen_new").count
   end
 
-  test "kitchen view returns open paid tickets sync policy and shop alerts" do
+  test "kitchen view returns open paid and counter tickets sync policy and shop alerts" do
     preparing = create_order(@shop, status: "preparing")
     ready = create_order(@shop, status: "ready", payment_status: "refunded")
+    counter = create_order(@shop, payment_status: "pay_at_counter")
     picked_up = create_order(@shop, status: "picked_up")
     cancelled = create_order(@shop, status: "cancelled")
     unpaid = create_order(@shop, status: "pending_payment", payment_status: "pending")
@@ -93,6 +94,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_includes order_ids, @order.id
     assert_includes order_ids, preparing.id
     assert_includes order_ids, ready.id
+    assert_includes order_ids, counter.id
     assert_not_includes order_ids, picked_up.id
     assert_not_includes order_ids, cancelled.id
     assert_not_includes order_ids, unpaid.id
@@ -399,7 +401,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_not response.parsed_body["order"].key?("customer_phone")
   end
 
-  test "guest checkout requires name and at least one contact" do
+  test "guest checkout accepts a name without contact details and still requires the name" do
     item = MenuItem.create!(shop: @shop, name: "Latte", price_cents: 4500, prep_time_min: 6, is_active: true, is_86ed: false)
 
     travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
@@ -412,8 +414,14 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
       }
     end
 
-    assert_response :unprocessable_entity
-    assert_includes response.parsed_body["errors"].join, "contact"
+    assert_response :created
+    body = response.parsed_body["order"]
+    assert_equal "received", body["status"]
+    assert_equal "pay_at_counter", body["payment_status"]
+    created = TenantScoped.unscoped_for_system { Order.find(body["id"]) }
+    assert_equal 1, TenantScoped.unscoped_for_system {
+      Event.where(order: created, event_type: "order.kitchen_new").count
+    }
 
     travel_to Time.find_zone(@shop.timezone).local(2026, 10, 20, 10, 0, 0) do
       post shop_orders_url(@shop), params: {
@@ -452,6 +460,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Ana", created.customer_name
     assert_equal "5559998888", created.customer_phone
     assert_equal "signedin@example.com", created.customer_email
+    assert_equal 0, TenantScoped.unscoped_for_system { LoyaltyStamp.where(order: created).count }
   end
 
   test "asap checkout is rejected when the shop is closed" do

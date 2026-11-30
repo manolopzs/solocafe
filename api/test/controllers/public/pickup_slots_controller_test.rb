@@ -50,7 +50,8 @@ class Public::PickupSlotsControllerTest < ActionDispatch::IntegrationTest
     assert_response :created
     order = response.parsed_body["order"]
     assert_equal "scheduled", order["pickup_type"]
-    assert_equal "pending_payment", order["status"]
+    assert_equal "received", order["status"]
+    assert_equal "pay_at_counter", order["payment_status"]
     assert_not_nil order["pickup_slot"]
     assert_equal @shop.slot_capacity, order["pickup_slot"]["capacity"]
   end

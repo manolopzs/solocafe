@@ -15,13 +15,6 @@ import { updateCustomerProfile } from '@/server/actions/customers'
 import type { CartViewLine } from '@/components/order/cart-sheet'
 import type { Customer, Shop } from '@/types'
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function isTestStripeKey() {
-  const key = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ''
-  return key.startsWith('pk_test')
-}
-
 function PhoneField({
   value,
   onChange,
@@ -38,9 +31,6 @@ function PhoneField({
       <label htmlFor="customerPhone" className="block text-body-sm font-semibold text-foreground">
         Phone {required && <span className="text-muted-foreground">*</span>}
       </label>
-      <p id="customerPhone-help" className="mt-1 text-body-sm text-muted-foreground">
-        So we can tell you when it&apos;s ready
-      </p>
       <div className="relative mt-1.5">
         <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base text-muted-foreground" aria-hidden="true">
           {dialPrefixForLocale(locale)}
@@ -52,7 +42,6 @@ function PhoneField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder="612 345 678"
-          aria-describedby="customerPhone-help"
           className="pl-16"
         />
       </div>
@@ -100,8 +89,6 @@ export function CheckoutSheet({
   onSubmit: (input: {
     customerName: string
     customerPhone: string
-    customerEmail: string
-    specialInstructions: string
     pickupType: 'asap'
     redeemLoyalty?: boolean
   }) => void
@@ -109,50 +96,32 @@ export function CheckoutSheet({
   const isSignedIn = customer !== null
   const [customerName, setCustomerName] = useState(customer?.name ?? '')
   const [customerPhone, setCustomerPhone] = useState(customer?.phone ?? '')
-  const [customerEmail, setCustomerEmail] = useState(customer?.email ?? '')
   const [editingIdentity, setEditingIdentity] = useState(false)
+  const [nameError, setNameError] = useState<string | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
   const [savingPhone, setSavingPhone] = useState(false)
 
   const displayName = customer?.name?.trim() || customer?.email || 'your account'
   const needsPhone = isSignedIn && !customer?.phone && !customerPhone.trim()
   const asapBlocked = shop.ordering?.asap_available === false
-  const testMode = isTestStripeKey()
   const blockedCopy = checkoutBlockedCopy(blockedReason)
-
-  const validateEmail = (email: string) => {
-    if (!email) return true
-    return EMAIL_PATTERN.test(email)
-  }
 
   const submit = async () => {
     setLocalError(null)
+    setNameError(null)
 
     const name = customerName.trim()
     const phone = customerPhone.trim()
-    const email = customerEmail.trim()
 
     if (!isSignedIn || editingIdentity) {
       if (!name) {
-        setLocalError('Enter your name to continue')
+        setNameError('Enter your name')
         return
       }
     }
 
-    if (!isSignedIn) {
-      if (!phone && !email) {
-        setLocalError('Enter a phone number or contact email')
-        return
-      }
-    } else if (needsPhone) {
-      if (!phone) {
-        setLocalError('Add your phone so we can tell you when it\'s ready')
-        return
-      }
-    }
-
-    if (!validateEmail(email)) {
-      setLocalError('The email isn\'t valid')
+    if (isSignedIn && needsPhone && !phone) {
+      setLocalError('Add your phone number to continue')
       return
     }
 
@@ -181,8 +150,6 @@ export function CheckoutSheet({
     onSubmit({
       customerName: resolvedName,
       customerPhone: resolvedPhone,
-      customerEmail: isSignedIn && !editingIdentity ? (email || customer?.email || '') : email,
-      specialInstructions: '',
       pickupType: 'asap',
       redeemLoyalty,
     })
@@ -200,11 +167,6 @@ export function CheckoutSheet({
       className="!bg-background sm:left-1/2 sm:right-auto sm:top-auto sm:w-full sm:max-w-[var(--phone-col)] sm:-translate-x-1/2 sm:rounded-t-[24px]"
       footer={
         <div className="space-y-3">
-          {testMode && (
-            <p className="rounded-2xl bg-surface px-4 py-3 text-sm leading-5 text-foreground">
-              Test card payment. No real charge is made.
-            </p>
-          )}
           {(localError || error || previewError) && (
             <Notice tone="danger">
               {localError || error || previewError}
@@ -235,8 +197,9 @@ export function CheckoutSheet({
             size="lg"
             className="w-full touch-manipulation"
           >
-            Pay {total}
+            Place order · {total}
           </Button>
+          <p className="text-center text-body-sm text-muted-foreground">You&apos;ll pay at the counter.</p>
         </div>
       }
     >
@@ -275,15 +238,6 @@ export function CheckoutSheet({
               </li>
             ))}
           </ul>
-        )}
-
-        {!isSignedIn && lines.length > 0 && (
-          <div className="rounded-2xl bg-sky-tint px-4 py-3 text-body-sm text-foreground">
-            Want to order faster next time?{' '}
-            <Link href="/account/signup" className="font-semibold text-foreground underline underline-offset-2">
-              Sign up
-            </Link>
-          </div>
         )}
 
         {lines.length > 0 && (
@@ -328,32 +282,25 @@ export function CheckoutSheet({
                 <Input
                   id="customerName"
                   type="text"
+                  required
                   value={customerName}
-                  onChange={(event) => setCustomerName(event.target.value)}
+                  onChange={(event) => {
+                    setCustomerName(event.target.value)
+                    setNameError(null)
+                  }}
                   placeholder="What is your name?"
+                  aria-invalid={nameError ? true : undefined}
+                  aria-describedby={nameError ? 'customerName-error' : undefined}
                   className="mt-1.5"
                 />
+                {nameError && (
+                  <p id="customerName-error" role="alert" className="mt-1.5 text-body-sm text-danger">
+                    {nameError}
+                  </p>
+                )}
               </div>
               <PhoneField value={customerPhone} onChange={setCustomerPhone} locale={shop.locale} />
             </>
-          )}
-
-          {(!isSignedIn || editingIdentity) && (
-            <div>
-              <label htmlFor="customerEmail" className="block text-body-sm font-semibold text-foreground">
-                Receipt email
-              </label>
-              <Input
-                id="customerEmail"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                value={customerEmail}
-                onChange={(event) => setCustomerEmail(event.target.value)}
-                placeholder="Optional"
-                className="mt-1.5"
-              />
-            </div>
           )}
 
           {isSignedIn && editingIdentity && (
@@ -363,7 +310,7 @@ export function CheckoutSheet({
                 setEditingIdentity(false)
                 setCustomerName(customer?.name ?? '')
                 setCustomerPhone(customer?.phone ?? '')
-                setCustomerEmail(customer?.email ?? '')
+                setNameError(null)
               }}
               className="text-sm font-medium text-accent underline underline-offset-2"
             >

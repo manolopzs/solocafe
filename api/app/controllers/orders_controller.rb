@@ -91,7 +91,9 @@ class OrdersController < ApplicationController
       end
 
       apply_loyalty_redemption!(order, customer, items)
+      LoyaltyStamp.fulfill_redemption!(order) if order.loyalty_redeemed?
       reserve_pickup_slot!(order, pickup_slot, pickup_time) if order.pickup_type_scheduled?
+      order.record_kitchen_arrival!
       saved = Current.shop.orders.includes(ORDER_INCLUDES).find(order.id)
       render json: { order: order_payload(saved, audience: :guest) }, status: :created
     rescue PickupSlot::CapacityExceeded
@@ -196,8 +198,8 @@ class OrdersController < ApplicationController
     quote = OrderPricing.quote(Current.shop, items)
     order = Current.shop.orders.build(
       customer: customer,
-      status: "pending_payment",
-      payment_status: "pending",
+      status: "received",
+      payment_status: "pay_at_counter",
       currency: Current.shop.currency,
       pickup_type: order_params[:pickup_type] || "asap",
       pickup_time: pickup_time,
