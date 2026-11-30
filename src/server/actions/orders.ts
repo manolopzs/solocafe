@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { apiPost } from '@/lib/api/server'
+import { ApiError } from '@/lib/api/client'
 import type { CartPreview } from '@/types'
 import { z } from 'zod'
 
@@ -13,19 +14,10 @@ const cartItemSchema = z.object({
 
 const createOrderSchema = z.object({
   shop_id: z.string().uuid(),
-  customer_name: z.string().max(100).default(''),
-  customer_phone: z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-    z.string().trim().max(30).optional()
-  ),
-  customer_email: z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-    z.string().trim().email().max(254).optional()
-  ),
+  shop_slug: z.string().min(1),
   pickup_type: z.enum(['asap', 'scheduled']).default('asap'),
   pickup_slot_date: z.string().optional(),
   pickup_slot_start_time: z.string().optional(),
-  special_instructions: z.string().max(500).optional(),
   redeem_loyalty: z.boolean().optional(),
   items: z.array(cartItemSchema).min(1),
 })
@@ -36,11 +28,7 @@ export async function createOrder(input: CreateOrderInput) {
   const parsed = createOrderSchema.parse(input)
 
   const orderBody: Record<string, unknown> = {
-    customer_name: parsed.customer_name,
-    customer_phone: parsed.customer_phone,
-    customer_email: parsed.customer_email,
     pickup_type: parsed.pickup_type,
-    special_instructions: parsed.special_instructions,
     redeem_loyalty: parsed.redeem_loyalty === true,
     items: parsed.items.map((item) => ({
       menu_item_id: item.menu_item_id,
@@ -54,12 +42,21 @@ export async function createOrder(input: CreateOrderInput) {
     orderBody.pickup_slot_start_time = parsed.pickup_slot_start_time
   }
 
-  const data = await apiPost<{ order: { id: string; access_token: string } }>(
-    `/shops/${parsed.shop_id}/orders`,
-    { order: orderBody }
-  )
+  let data: { order: { id: string; access_token: string } }
+  try {
+    data = await apiPost<{ order: { id: string; access_token: string } }>(
+      `/shops/${parsed.shop_id}/orders`,
+      { order: orderBody }
+    )
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401 && err.body?.error === 'sign_in_required') {
+      const next = `/${parsed.shop_slug}?cart=1`
+      redirect(`/account/signup?next=${encodeURIComponent(next)}`)
+    }
+    throw err
+  }
 
-  redirect(`/checkout/${data.order.id}?token=${encodeURIComponent(data.order.access_token)}`)
+  redirect(`/order/${data.order.id}?token=${encodeURIComponent(data.order.access_token)}`)
 }
 
 export async function previewPublicCart(input: {

@@ -94,6 +94,14 @@ describe('Ready screen on the order status page', () => {
     expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/account/signup')
   })
 
+  it('hides stamp prompts for counter orders', () => {
+    render(<OrderStatusClient initialOrder={readyOrder({ payment_status: 'pay_at_counter' })} />)
+
+    expect(screen.queryByTestId('ready-guest-invite')).not.toBeInTheDocument()
+    expect(screen.queryByText('Save your stamps')).not.toBeInTheDocument()
+    expect(screen.queryByText('+1 stamp')).not.toBeInTheDocument()
+  })
+
   it('shows the order details in a cell directly below the upsell', () => {
     const { container } = render(<OrderStatusClient initialOrder={readyOrder()} />)
     const details = screen.getByTestId('ready-details')

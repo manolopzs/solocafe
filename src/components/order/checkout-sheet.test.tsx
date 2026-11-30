@@ -1,8 +1,14 @@
 /** @jest-environment jsdom */
-import { render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps, ReactNode } from 'react'
 import { CheckoutSheet } from './checkout-sheet'
-import type { Shop } from '@/types'
+import type { Customer, Shop } from '@/types'
+
+const routerPush = jest.fn()
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: routerPush }),
+}))
 
 jest.mock('next/link', () => ({
   __esModule: true,
@@ -15,38 +21,58 @@ jest.mock('@/components/ui/sheet', () => ({
   Sheet: ({ children, footer }: { children: ReactNode; footer?: ReactNode }) => <div>{children}{footer}</div>,
 }))
 
-jest.mock('@/server/actions/customers', () => ({ updateCustomerProfile: jest.fn() }))
-
 const shop = { id: 'shop-1', slug: 'main', locale: 'en-GB', ordering: { asap_available: true } } as Shop
 const lines = [{ key: 'line-1', name: 'Cortado', detail: '', quantity: 1, lineTotal: '2,00 €', unavailable: false }]
 
-test.each([
-  ['en-GB', '+44'],
-  ['pt', '+351'],
-])('shows the %s dial prefix as an adornment with helper text below the label', (locale, prefix) => {
-  render(
-    <CheckoutSheet
-      open
-      onClose={jest.fn()}
-      shop={{ ...shop, locale }}
-      customer={null}
-      lines={lines}
-      total="2,00 €"
-      blockedReason={null}
-      loading={false}
-      error={null}
-      onQuantity={jest.fn()}
-      onRemove={jest.fn()}
-      onSubmit={jest.fn()}
-    />,
-  )
+function renderCheckout(overrides: Partial<ComponentProps<typeof CheckoutSheet>> = {}) {
+  const props: ComponentProps<typeof CheckoutSheet> = {
+    open: true,
+    onClose: jest.fn(),
+    shop,
+    customer: null,
+    lines,
+    total: '2,00 €',
+    blockedReason: null,
+    loading: false,
+    error: null,
+    onQuantity: jest.fn(),
+    onRemove: jest.fn(),
+    onSubmit: jest.fn(),
+    ...overrides,
+  }
+  render(<CheckoutSheet {...props} />)
+  return props
+}
 
-  const input = screen.getByLabelText('Phone')
-  const helper = screen.getByText("So we can tell you when it's ready")
-  expect(screen.getByText(prefix)).toHaveAttribute('aria-hidden', 'true')
-  expect(input).toHaveAttribute('placeholder', '612 345 678')
-  expect(input).toHaveAttribute('aria-describedby', 'customerPhone-help')
-  expect(input).toHaveClass('pl-16')
-  expect(input.parentElement?.previousElementSibling).toBe(helper)
-  expect(screen.queryByPlaceholderText(/So we can tell you/)).not.toBeInTheDocument()
+beforeEach(() => routerPush.mockClear())
+
+test('uses counter checkout copy without name, phone, or email fields', () => {
+  renderCheckout()
+
+  expect(screen.getByRole('button', { name: 'Place order · 2,00 €' })).toBeInTheDocument()
+  expect(screen.getByText("You'll pay at the counter.")).toBeInTheDocument()
+  expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Phone')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Receipt email')).not.toBeInTheDocument()
+  expect(screen.queryByText('Sign up')).not.toBeInTheDocument()
+})
+
+test('signed-out place order redirects to signup without submitting', () => {
+  const { onSubmit } = renderCheckout()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Place order · 2,00 €' }))
+
+  expect(routerPush).toHaveBeenCalledWith('/account/signup?next=%2Fmain%3Fcart%3D1')
+  expect(onSubmit).not.toHaveBeenCalled()
+})
+
+test('signed-in checkout identifies the account and submits without identity fields', () => {
+  const customer = { name: 'Ana', email: 'ana@example.com', phone: null } as Customer
+  const { onSubmit } = renderCheckout({ customer })
+
+  expect(screen.getByText('Ordering as')).toHaveTextContent('Ordering as Ana')
+  fireEvent.click(screen.getByRole('button', { name: 'Place order · 2,00 €' }))
+
+  expect(onSubmit).toHaveBeenCalledWith({ pickupType: 'asap', redeemLoyalty: undefined })
+  expect(routerPush).not.toHaveBeenCalled()
 })

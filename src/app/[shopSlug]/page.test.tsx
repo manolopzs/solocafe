@@ -53,6 +53,11 @@ describe('/[shopSlug] ?reorder', () => {
     headers.cookies.mockResolvedValue({ get: () => undefined })
   })
 
+  it('requests the cart sheet after returning from signup', async () => {
+    const props = clientProps(await render({ cart: '1' }))
+    expect(props.cartOpen).toBe(true)
+  })
+
   it('lets a guest repeat a saved order with its token, skipping sold-out items', async () => {
     orders.getPublicOrderView.mockResolvedValue({ order: pastOrder, vapidPublicKey: null })
     const props = clientProps(await render({ reorder: 'o1', token: 'tok' }))

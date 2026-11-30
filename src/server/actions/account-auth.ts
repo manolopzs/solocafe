@@ -28,7 +28,7 @@ export async function accountLoginAction(prevState: unknown, formData: FormData)
   if (token) {
     await setToken(token)
   }
-  redirect('/account')
+  redirect(safeAccountNext(formData))
 }
 
 export async function accountSignupAction(prevState: unknown, formData: FormData) {
@@ -65,7 +65,13 @@ export async function accountSignupAction(prevState: unknown, formData: FormData
     }
   }
 
-  redirect('/account')
+  redirect(safeAccountNext(formData))
+}
+
+function safeAccountNext(formData: FormData) {
+  const next = formData.get('next')
+  if (typeof next !== 'string') return '/account'
+  return next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/account'
 }
 
 export async function accountLogoutAction() {

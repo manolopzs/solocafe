@@ -39,7 +39,8 @@ class Order < ApplicationRecord
     pending: "pending",
     succeeded: "succeeded",
     failed: "failed",
-    refunded: "refunded"
+    refunded: "refunded",
+    pay_at_counter: "pay_at_counter"
   }, prefix: true
 
   enum :pickup_type, {
@@ -48,7 +49,7 @@ class Order < ApplicationRecord
   }, prefix: true
 
   KITCHEN_STATUSES = %w[received preparing ready].freeze
-  KITCHEN_PAYMENT_STATUSES = %w[succeeded refunded].freeze
+  KITCHEN_PAYMENT_STATUSES = %w[succeeded refunded pay_at_counter].freeze
 
   def self.state_machine
     {
@@ -65,7 +66,7 @@ class Order < ApplicationRecord
     self.class.state_machine.fetch(status, []).include?(next_status)
   end
 
-  # Kitchen staff can cancel an unpaid order. Only a successful payment moves it to received.
+  # Kitchen staff can cancel a pending unpaid order, but cannot move it to received.
   def staff_can_transition_to?(next_status)
     return next_status == "cancelled" if status_pending_payment?
 

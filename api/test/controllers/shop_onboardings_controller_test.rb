@@ -148,8 +148,13 @@ class ShopOnboardingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a draft shop cannot take orders" do
+    user = User.create!(email: "draft-customer@example.com", password: "password123")
+    Customer.create!(user: user)
+    token = JsonWebToken.encode(user_id: user.id)
+
     post "/shops/#{@shop.id}/orders",
       params: { order: { pickup_type: "asap", items: [] } },
+      headers: auth(token),
       as: :json
 
     assert_response :not_found

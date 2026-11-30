@@ -2,7 +2,7 @@ export type ShopRole = 'owner' | 'manager' | 'barista'
 
 export type OrderStatus = 'pending_payment' | 'received' | 'preparing' | 'ready' | 'picked_up' | 'cancelled'
 
-export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'refunded'
+export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'refunded' | 'pay_at_counter'
 
 export type PickupType = 'asap' | 'scheduled'
 

@@ -2,6 +2,7 @@
 
 import { Suspense, useActionState, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { accountLoginAction } from '@/server/actions/account-auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,8 +14,14 @@ import { SoloCafeWordmark } from '@/components/brand/solo-cafe-logo'
 import { ResetSuccessNotice } from '@/components/auth/reset-success-notice'
 
 export default function AccountLoginPage() {
+  return <Suspense fallback={null}><AccountLoginForm /></Suspense>
+}
+
+function AccountLoginForm() {
   const [state, formAction, pending] = useActionState(accountLoginAction, null)
   const [showPassword, setShowPassword] = useState(false)
+  const next = useSearchParams().get('next')
+  const signupHref = next ? `/account/signup?next=${encodeURIComponent(next)}` : '/account/signup'
 
   return (
     <main className="flex min-h-screen flex-col bg-background px-5 py-8">
@@ -27,6 +34,7 @@ export default function AccountLoginPage() {
         <p className="mt-2 text-base leading-6 text-muted-foreground">Access your account to see your orders and reorder them.</p>
 
         <form action={formAction} className="mt-8 space-y-4">
+          {next && <input type="hidden" name="next" value={next} />}
           <Suspense fallback={null}>
             <ResetSuccessNotice />
           </Suspense>
@@ -75,7 +83,7 @@ export default function AccountLoginPage() {
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{' '}
-          <Link href="/account/signup" className="font-medium text-accent underline underline-offset-2">
+          <Link href={signupHref} className="font-medium text-accent underline underline-offset-2">
             Sign up
           </Link>
         </p>

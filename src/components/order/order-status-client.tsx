@@ -239,13 +239,13 @@ export function OrderStatusClient({
           </div>
         )}
 
-        {order.status === 'pending_payment' && !confirmingPayment && accessToken && (
+        {order.status === 'pending_payment' && order.payment_status !== 'pay_at_counter' && !confirmingPayment && accessToken && (
           <Button asChild size="lg" className="mt-6 w-full">
             <Link href={`/checkout/${order.id}?token=${encodeURIComponent(accessToken)}`}>Complete payment</Link>
           </Button>
         )}
 
-        {notificationPermission === 'default' && order.status !== 'cancelled' && order.status !== 'picked_up' && (
+        {vapidPublicKey && order.payment_status !== 'pay_at_counter' && notificationPermission === 'default' && order.status !== 'cancelled' && order.status !== 'picked_up' && (
           <Button variant="outline" className="mt-3 w-full border-[1.5px]" onClick={() => void requestNotification()}>
             <span className="inline-flex items-center gap-2">
               <PhosphorIcon name="bell" className="h-[18px] w-[18px]" />
