@@ -58,10 +58,11 @@ test('shows a stepper with the bag quantity and keeps the full price visible', (
 test('placeholder-only items use a text row with the same price and stepper', () => {
   const onQuickAdd = jest.fn()
   const onDecrement = jest.fn()
-  card({ item: { ...item, name: 'Herbal tea' }, quantity: 2, onQuickAdd, onDecrement })
+  card({ item: { ...item, name: 'Herbal tea' }, quantity: 2, onQuickAdd, onDecrement, highlight: true })
 
   const row = screen.getByTestId('menu-text-row')
-  expect(row).toHaveClass('min-h-16')
+  expect(row).toHaveClass('min-h-16', 'w-full', 'rounded-none', 'bg-transparent', 'py-3.5', 'shadow-none')
+  expect(row).not.toHaveClass('ring-2')
   expect(row.querySelector('img')).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Herbal tea' })).toBeInTheDocument()
   expect(screen.getByText('3,00 €')).toBeInTheDocument()

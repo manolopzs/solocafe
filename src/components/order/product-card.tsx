@@ -40,10 +40,7 @@ export function ProductCard({
   if (!hasMenuTileImage(item)) {
     return (
       <article
-        className={[
-          'group relative flex min-h-16 items-center gap-3 rounded-lg py-3 transition-shadow',
-          highlight ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : '',
-        ].join(' ')}
+        className="group relative flex min-h-16 w-full items-center gap-3 rounded-none bg-transparent py-3.5 shadow-none"
         data-testid="menu-text-row"
       >
         <button
