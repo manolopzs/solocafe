@@ -40,13 +40,12 @@ describe('BottomNav', () => {
     expect(nav).toBeInTheDocument()
   })
 
-  it('has three tabs, Home, Orders and Account, and none links to /explore', () => {
+  it('has Home, Discover, Orders and Account in order', () => {
     usePathname.mockReturnValue('/account')
     const { container } = render(<BottomNav />)
     const links = Array.from(container.querySelectorAll('a'))
-    expect(links.map((a) => a.textContent)).toEqual(['Home', 'Orders', 'Account'])
-    expect(container).not.toHaveTextContent('Explore')
-    expect(links.map((a) => a.getAttribute('href'))).not.toContain('/explore')
+    expect(links.map((a) => a.textContent)).toEqual(['Home', 'Discover', 'Orders', 'Account'])
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/inicio', '/explore', '/account/orders', '/account'])
   })
 })
 
@@ -80,10 +79,11 @@ describe('BottomNav Home', () => {
     expect(active).toEqual(['Home'])
   })
 
-  it('marks no tab active on /explore, which nothing links to', () => {
+  it('marks only Discover active on /explore', () => {
     usePathname.mockReturnValue('/explore')
     const { container } = render(<BottomNav />)
-    expect(container.querySelectorAll('a[aria-current="page"]')).toHaveLength(0)
+    const active = Array.from(container.querySelectorAll('a[aria-current="page"]')).map((a) => a.textContent)
+    expect(active).toEqual(['Discover'])
   })
 
   it('marks only Orders active on /account/orders', () => {

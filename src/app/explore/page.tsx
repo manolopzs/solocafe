@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
-import { ShopDirectory } from '@/components/explore/shop-directory'
+import { Discover } from '@/components/explore/discover'
 import { ExploreGeolocation } from '@/components/explore/explore-geolocation'
 import { getPublicShops, withMenuCutouts } from '@/server/queries/explore'
 
 export const instant = false
 
 export const metadata: Metadata = {
-  title: 'Coffee shops for pickup',
+  title: 'Discover',
 }
 
 function originFromParams(lat?: string, lng?: string) {
@@ -21,17 +21,17 @@ function originFromParams(lat?: string, lng?: string) {
 export default async function ExplorePage({
   searchParams,
 }: {
-  searchParams: Promise<{ lat?: string; lng?: string }>
+  searchParams: Promise<{ lat?: string; lng?: string; shop?: string }>
 }) {
-  const { lat, lng } = await searchParams
+  const { lat, lng, shop } = await searchParams
   const origin = originFromParams(lat, lng)
-  const { shops, sort } = await getPublicShops(origin)
-  const cards = await withMenuCutouts(shops)
+  const directory = await getPublicShops(origin, { includeClosed: true })
+  const cards = await withMenuCutouts(directory.shops)
 
   return (
     <>
       <ExploreGeolocation hasOrigin={origin != null} />
-      <ShopDirectory shops={cards} sort={sort} title="Choose your coffee shop" />
+      <Discover shops={cards} shopsError={directory.error} origin={origin} initialShopSlug={shop} />
     </>
   )
 }

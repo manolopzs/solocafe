@@ -52,6 +52,7 @@ export function OrderPageClient({
   recentOrders,
   usualOrder,
   livePreview = true,
+  backToDiscover = false,
   onCreateOrder,
 }: {
   shop: Shop
@@ -67,6 +68,7 @@ export function OrderPageClient({
   recentOrders: Order[]
   usualOrder?: UsualOrder | null
   livePreview?: boolean
+  backToDiscover?: boolean
   onCreateOrder?: (input: {
     shop_id: string
     customer_name: string
@@ -348,7 +350,11 @@ export function OrderPageClient({
     <div className="pb-bag min-h-screen bg-background">
       <div ref={headerRef} className="shop-top-bar sticky top-0 z-30" data-scrolled={scrolled}>
         <div className="phone-col flex h-14 items-center justify-between px-5">
-          <Link href="/inicio" className="flex h-11 w-11 items-center justify-center rounded-full text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background" aria-label="Back to Home">
+          <Link
+            href={backToDiscover ? `/explore?shop=${encodeURIComponent(shop.slug)}` : '/inicio'}
+            className="flex h-11 w-11 items-center justify-center rounded-full text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            aria-label={backToDiscover ? 'Back to Discover' : 'Back to Home'}
+          >
             <PhosphorIcon name="arrow-left" className="h-[22px] w-[22px]" />
           </Link>
           <div className="flex min-w-0 flex-col items-center justify-center">

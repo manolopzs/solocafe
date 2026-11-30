@@ -1,0 +1,74 @@
+{
+  "elements": [
+    {
+      "type": "node",
+      "id": 101,
+      "lat": 40.4168,
+      "lon": -3.7038,
+      "tags": {
+        "amenity": "cafe",
+        "name": "Cafe Uno",
+        "addr:street": "Calle Mayor",
+        "addr:housenumber": "10",
+        "addr:postcode": "28013",
+        "opening_hours": "Mo-Fr 08:00-18:00"
+      }
+    },
+    {
+      "type": "node",
+      "id": 102,
+      "lat": 40.4201,
+      "lon": -3.7057,
+      "tags": {
+        "amenity": "cafe",
+        "name": "Cafe Dos"
+      }
+    },
+    {
+      "type": "way",
+      "id": 201,
+      "center": {
+        "lat": 40.4153,
+        "lon": -3.7074
+      },
+      "tags": {
+        "amenity": "cafe",
+        "name": "Cafe Via",
+        "addr:street": "Calle del Arenal"
+      }
+    },
+    {
+      "type": "node",
+      "id": 301,
+      "lat": 40.418,
+      "lon": -3.7,
+      "tags": {
+        "amenity": "cafe",
+        "name": "Chain Cafe",
+        "brand": "Chain Brand"
+      }
+    },
+    {
+      "type": "way",
+      "id": 302,
+      "center": {
+        "lat": 40.419,
+        "lon": -3.701
+      },
+      "tags": {
+        "amenity": "cafe",
+        "name": "Wikidata Chain",
+        "brand:wikidata": "Q12345"
+      }
+    },
+    {
+      "type": "node",
+      "id": 401,
+      "lat": 40.417,
+      "lon": -3.702,
+      "tags": {
+        "amenity": "cafe"
+      }
+    }
+  ]
+}
