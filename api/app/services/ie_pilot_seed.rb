@@ -105,6 +105,7 @@ class IePilotSeed
   end
 
   def upsert(record, attributes, kind)
+    counts = @counts[kind]
     record.assign_attributes(attributes)
     action = if record.new_record?
       :created
@@ -115,7 +116,7 @@ class IePilotSeed
     end
 
     record.save!
-    @counts[kind][action] += 1
+    counts[action] += 1
     record
   end
 end
