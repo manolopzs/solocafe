@@ -1,23 +1,18 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
-const SRC = join(__dirname, '..')
+describe('Discover navigation', () => {
+  it('keeps the four customer tabs in the specified order', () => {
+    const source = readFileSync(join(__dirname, '..', 'components/order/bottom-nav.tsx'), 'utf8')
+    const home = source.indexOf("label: 'Home'")
+    const discover = source.indexOf("label: 'Discover'")
+    const orders = source.indexOf("label: 'Orders'")
+    const account = source.indexOf("label: 'Account'")
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) return sourceFiles(path)
-    if (!/\.(ts|tsx)$/.test(entry.name) || /\.test\.(ts|tsx)$/.test(entry.name)) return []
-    return [path]
-  })
-}
-
-describe('Explore is hidden', () => {
-  // /explore still renders when opened directly, but nothing in the app points to it.
-  it('has no link or reference to /explore and no Explore copy in the app', () => {
-    const offenders = sourceFiles(SRC)
-      .filter((file) => /['"`]\/explore\b|\bExplore\b/.test(readFileSync(file, 'utf8')))
-      .map((file) => relative(SRC, file))
-    expect(offenders).toEqual([])
+    expect(home).toBeGreaterThanOrEqual(0)
+    expect(discover).toBeGreaterThan(home)
+    expect(orders).toBeGreaterThan(discover)
+    expect(account).toBeGreaterThan(orders)
+    expect(source).toContain("href: '/explore'")
   })
 })

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_24_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -255,6 +255,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_24_120000) do
     t.datetime "updated_at", null: false
     t.index ["shop_id", "slot_date", "start_time"], name: "index_pickup_slots_on_shop_date_and_start", unique: true
     t.index ["shop_id"], name: "index_pickup_slots_on_shop_id"
+  end
+
+  create_table "places", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "osm_id", null: false
+    t.string "name", null: false
+    t.decimal "lat", precision: 10, scale: 8, null: false
+    t.decimal "lng", precision: 11, scale: 8, null: false
+    t.text "address"
+    t.text "opening_hours"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["lat", "lng"], name: "index_places_on_lat_and_lng"
+    t.index ["osm_id"], name: "index_places_on_osm_id", unique: true
   end
 
   create_table "push_devices", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

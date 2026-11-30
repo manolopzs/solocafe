@@ -7,8 +7,11 @@ export interface PublicShop {
   name: string
   slug: string
   address: string | null
+  lat: number | null
+  lng: number | null
   open_now: boolean
   hours_configured?: boolean
+  today: { open: string | null; close: string | null } | null
   brand_color: string | null
   display_font: string
   hero_photo_url: string | null
@@ -18,6 +21,7 @@ export interface PublicShop {
 export interface PublicDirectory {
   sort: 'name' | 'distance'
   shops: PublicShop[]
+  error?: boolean
 }
 
 export async function getPublicShops(
@@ -43,7 +47,7 @@ export async function getPublicShops(
       shops: data.shops ?? [],
     }
   } catch {
-    return { sort: 'name', shops: [] }
+    return { sort: 'name', shops: [], error: true }
   }
 }
 

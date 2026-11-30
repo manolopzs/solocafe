@@ -37,12 +37,16 @@ module Public
     end
 
     def public_shop(shop, with_distance:)
+      today = shop.today_hours if shop.hours_configured?
       payload = {
         name: shop.name,
         slug: shop.slug,
         address: shop.address,
+        lat: shop.lat&.to_f,
+        lng: shop.lng&.to_f,
         open_now: shop.open_now?,
         hours_configured: shop.hours_configured?,
+        today: today ? { open: today["open"], close: today["close"] } : nil,
         brand_color: shop.brand_color,
         display_font: shop.display_font,
         hero_photo_url: hero_photo_url_for(shop)
