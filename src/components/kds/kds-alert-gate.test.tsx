@@ -38,7 +38,7 @@ describe('KdsAlertGate', () => {
     })
   })
 
-  it('shows a blocking prompt on first open', async () => {
+  it('asks with a small banner on first open and never hides the orders', async () => {
     render(
       <KdsAlertGate>
         <div data-testid="kitchen">Kitchen</div>
@@ -48,7 +48,22 @@ describe('KdsAlertGate', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Activar avisos/i })).toBeInTheDocument()
     })
-    expect(screen.queryByTestId('kitchen')).not.toBeInTheDocument()
+    expect(screen.getByTestId('kds-alerts-banner')).toBeInTheDocument()
+    expect(screen.getByTestId('kitchen')).toBeInTheDocument()
+  })
+
+  it('can dismiss the banner without enabling alerts', async () => {
+    render(
+      <KdsAlertGate>
+        <div data-testid="kitchen">Kitchen</div>
+      </KdsAlertGate>
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ahora no' }))
+
+    expect(screen.queryByTestId('kds-alerts-banner')).not.toBeInTheDocument()
+    expect(screen.getByTestId('kitchen')).toBeInTheDocument()
+    expect(storage._store()['solo-kds-alerts-enabled']).toBeUndefined()
   })
 
   it('enables alerts, reveals the kitchen and auto-clicks the alerts toggle', async () => {
@@ -70,9 +85,10 @@ describe('KdsAlertGate', () => {
     fireEvent.click(screen.getByRole('button', { name: /Activar avisos/i }))
 
     await waitFor(() => {
-      expect(screen.getByTestId('kitchen')).toBeInTheDocument()
+      expect(screen.queryByTestId('kds-alerts-banner')).not.toBeInTheDocument()
     })
-    expect(clicked).toBe(true)
+    expect(screen.getByTestId('kitchen')).toBeInTheDocument()
+    await waitFor(() => expect(clicked).toBe(true))
     expect(storage._store()['solo-kds-alerts-enabled']).toBe('true')
   })
 
