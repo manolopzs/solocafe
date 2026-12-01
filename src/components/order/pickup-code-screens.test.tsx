@@ -94,7 +94,9 @@ describe('pickup instructions on the order screen', () => {
         shop,
       }}
     />)
-    expect(screen.getByText('Say your code and pay 2,65 € at the counter.')).toBeInTheDocument()
+    const pay = screen.getByText('Say your code and pay 2,65 € at the counter.')
+    expect(pay).toBeInTheDocument()
+    expect(pay).toHaveClass('w-full', 'max-w-none', 'text-wrap')
   })
 
   it('keeps the original instructions for paid orders', () => {

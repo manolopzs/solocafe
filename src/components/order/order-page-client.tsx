@@ -517,7 +517,7 @@ export function OrderPageClient({
 
       <CategoryTabs categories={navItems} activeId={activeId} onSelect={scrollTo} />
 
-      <main className="phone-col animate-rise px-5">
+      <main className="phone-col animate-rise px-5 pb-tab-clear">
         {menuIsEmpty && (
           <EmptyState
             icon={<PhosphorIcon name="coffee" className="h-6 w-6" />}

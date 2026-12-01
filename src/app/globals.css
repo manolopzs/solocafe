@@ -472,6 +472,11 @@ body:has([data-hide-bottom-nav]) .customer-bottom-nav {
   padding-bottom: var(--pad-bottom-tabs);
 }
 
+/* Last menu row clears the tab bar: bar height, the home-indicator inset, and 12px. */
+.pb-tab-clear {
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+}
+
 .pb-bag {
   padding-bottom: var(--pad-bottom-bag);
 }

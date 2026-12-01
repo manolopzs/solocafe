@@ -185,7 +185,7 @@ export function OrderStatusClient({
             >
               {pickupCode(order.id)}
             </p>
-            <p className="mt-3 text-[15px] leading-[22px] text-foreground">{payLine(order)}</p>
+            <p className="mt-3 w-full max-w-none text-wrap text-[15px] leading-[22px] text-foreground">{payLine(order)}</p>
           </section>
         )}
 
