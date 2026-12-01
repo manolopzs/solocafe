@@ -94,13 +94,16 @@ test('puts name and price under the tile and the + disc 8px from its corner', ()
   expect(onClick).not.toHaveBeenCalled()
 })
 
-test('an item with no photo and no cut-out shows a coffee icon on the tile, never a colour block', () => {
+test('an item with no photo and no cut-out uses a text row without an image box', () => {
   const noPhoto: MenuItem = { ...item, id: 'tea', name: 'Te verde', price_cents: 180 }
   const { container } = render(
     <ProductCard item={noPhoto} isFavorite={false} showFavorite={false} onClick={() => {}}
       onQuickAdd={() => {}} onToggleFavorite={() => {}} formatPrice={formatPrice} />,
   )
   expect(container.querySelector('img')).toBeNull()
-  expect(container.querySelector('.aspect-square svg')).not.toBeNull()
+  expect(container.querySelector('.aspect-square')).toBeNull()
+  expect(screen.getByTestId('menu-text-row')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Te verde' })).toBeInTheDocument()
   expect(screen.getByText('1,80 €')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Add Te verde' })).toBeInTheDocument()
 })

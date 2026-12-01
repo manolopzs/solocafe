@@ -1,7 +1,6 @@
 'use client'
 
 import { Suspense, useActionState, useState } from 'react'
-import { phonePlaceholder } from '@/lib/phone'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { accountSignupAction } from '@/server/actions/account-auth'
@@ -42,10 +41,6 @@ function AccountSignupForm() {
           <div>
             <Label htmlFor="email">Email</Label>
             <Input id="email" name="email" type="email" required autoComplete="email" placeholder="you@email.com" className="mt-1.5" />
-          </div>
-          <div>
-            <Label htmlFor="phone">Phone</Label>
-            <Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder={phonePlaceholder()} className="mt-1.5" />
           </div>
           <div>
             <Label htmlFor="password">Password</Label>

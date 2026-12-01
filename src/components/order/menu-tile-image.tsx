@@ -3,6 +3,14 @@ import { PhosphorIcon } from '@/components/icons/phosphor'
 import { getMenuItemCutout, getMenuItemImage } from '@/lib/storefront-menu'
 import type { MenuItem } from '@/types'
 
+export function hasMenuTileImage(item: Pick<MenuItem, 'name' | 'image_url'>): boolean {
+  return Boolean(getMenuItemCutout(item) || getMenuItemImage(item))
+}
+
+export function menuItemsInDisplayOrder<T extends Pick<MenuItem, 'name' | 'image_url'>>(items: T[]): T[] {
+  return [...items.filter(hasMenuTileImage), ...items.filter((item) => !hasMenuTileImage(item))]
+}
+
 /**
  * What a menu item shows on its surface tile (foundation/SPEC.md section 5):
  * the shop's own photo (cover), else a licensed cut-out at 82% (inset 9%),

@@ -135,7 +135,6 @@ export function OrderStatusClient({
     order.pickup_window_starts_at && order.pickup_window_ends_at
       ? formatPickupWindow(order.pickup_window_starts_at, order.pickup_window_ends_at, timeZone)
       : null
-  const etaMinutes = order.estimated_ready_minutes && order.estimated_ready_minutes > 0 ? order.estimated_ready_minutes : null
   const menuHref = order.shop?.slug ? `/${order.shop.slug}` : '/'
   const confirmingPayment = paymentReturn && order.status === 'pending_payment'
 
@@ -196,11 +195,6 @@ export function OrderStatusClient({
                   })}
                 </ol>
               </div>
-              {etaMinutes != null && (
-                <p className="mt-4 text-body-sm text-muted-foreground">
-                  Ready in about {etaMinutes} min
-                </p>
-              )}
             </>
           )}
         </section>
@@ -216,7 +210,9 @@ export function OrderStatusClient({
               {windowLabel && <p className="mt-2 text-body-sm font-semibold text-foreground">{windowLabel}</p>}
               <p className="mt-3 flex items-center gap-2 text-body-sm text-foreground">
                 <PhosphorIcon name="storefront" className="h-4 w-4 shrink-0" />
-                Come to the counter and say your code.
+                {order.payment_status === 'pay_at_counter'
+                  ? `Say your code and pay ${formatMoney(order.total_cents, order.currency, order.shop?.locale)} at the counter.`
+                  : 'Come to the counter and say your code.'}
               </p>
               {order.shop?.directions_url && (
                 <Button asChild variant="outline" className="mt-4 w-full">

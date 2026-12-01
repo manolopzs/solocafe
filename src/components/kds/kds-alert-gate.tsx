@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { KdsAlerts } from './kds-alerts'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -30,15 +30,17 @@ function acceptAlerts() {
 
 function findAlertsButton(): HTMLButtonElement | null {
   for (const button of document.querySelectorAll('button')) {
-    if (button.textContent?.includes('Avisos apagados')) {
+    if (button.getAttribute('aria-label') === 'Avisos apagados' || button.textContent?.includes('Avisos apagados')) {
       return button
     }
   }
   return null
 }
 
+/** Kitchen alerts need one tap (browsers block sound until then). Ask with a small banner; never hide the orders. */
 export function KdsAlertGate({ children }: { children: ReactNode }) {
   const accepted = useSyncExternalStore(subscribe, readAccepted, () => false)
+  const [dismissed, setDismissed] = useState(false)
   const autoEnabledRef = useRef(false)
 
   useEffect(() => {
@@ -51,22 +53,19 @@ export function KdsAlertGate({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(id)
   }, [accepted])
 
-  if (!accepted) {
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-6 backdrop-blur-sm">
-        <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 text-center shadow-lg">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent/10">
-            <Icon name="volume-2" className="h-8 w-8 text-accent" />
-          </div>
-          <h2 className="mt-6 font-sans text-2xl font-semibold tracking-tight text-foreground">
-            Activa los avisos de cocina
-          </h2>
-          <p className="mt-3 text-muted-foreground">
-            Escucha un sonido y recibe una notificación cuando entra un pedido nuevo.
-          </p>
+  return (
+    <>
+      {!accepted && !dismissed && (
+        <div
+          role="status"
+          data-testid="kds-alerts-banner"
+          className="mb-4 flex items-center gap-3 rounded-2xl bg-surface py-2 pl-4 pr-2"
+        >
+          <Icon name="volume-2" className="h-5 w-5 shrink-0 text-foreground" />
+          <p className="min-w-0 flex-1 text-sm text-foreground">Activa el sonido de pedidos nuevos.</p>
           <Button
-            size="lg"
-            className="mt-8 w-full"
+            size="sm"
+            variant="espresso"
             onClick={() => {
               void KdsAlerts.enable()
               acceptAlerts()
@@ -74,10 +73,12 @@ export function KdsAlertGate({ children }: { children: ReactNode }) {
           >
             Activar avisos
           </Button>
+          <Button size="icon" variant="ghost" aria-label="Ahora no" onClick={() => setDismissed(true)}>
+            <Icon name="x" className="h-4 w-4" />
+          </Button>
         </div>
-      </div>
-    )
-  }
-
-  return children
+      )}
+      {children}
+    </>
+  )
 }

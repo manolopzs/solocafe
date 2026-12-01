@@ -35,7 +35,6 @@ export async function accountSignupAction(prevState: unknown, formData: FormData
   const email = formData.get('email') as string
   const password = formData.get('password') as string
   const name = formData.get('name') as string
-  const phone = formData.get('phone') as string
 
   if (!email || !password) {
     return { error: 'Enter your email and password' }
@@ -57,9 +56,9 @@ export async function accountSignupAction(prevState: unknown, formData: FormData
     await setToken(token)
   }
 
-  if (name || phone) {
+  if (name) {
     try {
-      await apiPatch('/customers/me', { customer: { name, phone } })
+      await apiPatch('/customers/me', { customer: { name } })
     } catch {
       // ignore update error, user can fill profile later
     }

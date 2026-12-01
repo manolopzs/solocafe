@@ -19,6 +19,7 @@ import { CategoryTabs } from '@/components/order/category-tabs'
 import { CheckoutSheet } from '@/components/order/checkout-sheet'
 import { ItemSheet } from '@/components/order/item-sheet'
 import { ProductCard } from '@/components/order/product-card'
+import { hasMenuTileImage, menuItemsInDisplayOrder } from '@/components/order/menu-tile-image'
 import { ShopStatusBanner } from '@/components/order/shop-status'
 import { SoloCafeWordmark } from '@/components/brand/solo-cafe-logo'
 import { UsualOrderButton } from '@/components/order/usual-order-button'
@@ -53,6 +54,7 @@ export function OrderPageClient({
   usualOrder,
   livePreview = true,
   cartOpen = false,
+  autoPlace = false,
   onCreateOrder,
 }: {
   shop: Shop
@@ -69,6 +71,7 @@ export function OrderPageClient({
   usualOrder?: UsualOrder | null
   livePreview?: boolean
   cartOpen?: boolean
+  autoPlace?: boolean
   onCreateOrder?: (input: {
     shop_id: string
     shop_slug: string
@@ -303,7 +306,12 @@ export function OrderPageClient({
     setSheetOpen(true)
   }
 
-  const handleSubmit = async (input: { pickupType: 'asap'; redeemLoyalty?: boolean }) => {
+  const autoPlaceAttempted = useRef(false)
+  const autoPlaceLines = useRef(cart.lines)
+  const submitLines = cart.lines
+  const clearCart = cart.clear
+
+  const handleSubmit = useCallback(async (input: { pickupType: 'asap'; redeemLoyalty?: boolean }) => {
     setLoading(true)
     setError(null)
     const payload = {
@@ -311,7 +319,7 @@ export function OrderPageClient({
       shop_slug: shop.slug,
       pickup_type: input.pickupType,
       redeem_loyalty: input.redeemLoyalty === true && canRedeem,
-      items: cart.lines.map((line) => ({
+      items: submitLines.map((line) => ({
         menu_item_id: line.itemId,
         quantity: line.quantity,
         modifier_option_ids: line.modifierIds,
@@ -320,19 +328,70 @@ export function OrderPageClient({
     try {
       if (onCreateOrder) await onCreateOrder(payload)
       else await createOrder(payload)
-      cart.clear()
+      clearCart()
     } catch (err) {
       if (isNextRedirect(err)) {
-        if (!isAccountSignupRedirect(err)) cart.clear()
+        if (!isAccountSignupRedirect(err)) clearCart()
         throw err
       }
       setLoading(false)
       setError(orderErrorCopy(err instanceof Error ? err.message : ''))
     }
-  }
+  }, [canRedeem, clearCart, onCreateOrder, shop.id, shop.slug, submitLines])
+
+  useEffect(() => {
+    if (!autoPlace) return
+    const url = new URL(window.location.href)
+    url.searchParams.delete('place')
+    window.history.replaceState(null, '', url)
+  }, [autoPlace])
+
+  useEffect(() => {
+    if (!autoPlace || autoPlaceAttempted.current) return
+    if (!customer || cart.lines.length === 0 || cart.lines !== autoPlaceLines.current) {
+      autoPlaceAttempted.current = true
+      return
+    }
+    if (blockedReason !== null || loading) return
+    autoPlaceAttempted.current = true
+    void Promise.resolve().then(() => handleSubmit({ pickupType: 'asap', redeemLoyalty: false }))
+  }, [autoPlace, customer, cart.lines, blockedReason, loading, handleSubmit])
 
   const sheetsOpen = sheetOpen || (cartOpen && !cartReturnDismissed && cart.lines.length > 0)
   const menuIsEmpty = visibleCategories.length === 0 && uncategorizedItems.length === 0
+
+  const renderMenuItems = (categoryItems: MenuItem[]) => {
+    const orderedItems = menuItemsInDisplayOrder(categoryItems)
+    const photoItems = orderedItems.filter(hasMenuTileImage)
+    const textItems = orderedItems.filter((item) => !hasMenuTileImage(item))
+    const renderItem = (item: MenuItem) => (
+      <ProductCard
+        key={item.id}
+        item={item}
+        customizable={groupsForItem(item.id).length > 0}
+        isFavorite={favoriteIds.has(item.id)}
+        showFavorite={customer !== null}
+        onClick={() => setActiveItem(item)}
+        onQuickAdd={() => quickAdd(item)}
+        quantity={plainQuantities.get(item.id) ?? 0}
+        onDecrement={() => quickRemove(item)}
+        onToggleFavorite={() => void toggleFavorite(item.id)}
+        formatPrice={formatPrice}
+        highlight={addedItemId === item.id}
+      />
+    )
+
+    return (
+      <>
+        {photoItems.map(renderItem)}
+        {textItems.length > 0 && (
+          <div className="col-span-2 divide-y divide-border" data-testid="menu-text-list">
+            {textItems.map(renderItem)}
+          </div>
+        )}
+      </>
+    )
+  }
 
   return (
     <div className="pb-bag min-h-screen bg-background">
@@ -503,22 +562,7 @@ export function OrderPageClient({
                 <h2 className="shop-display-font text-h2 text-heading">{storefrontCategoryName(category.name)}</h2>
               )}
               <div className={[showCategoryHeadings ? 'mt-3' : '', 'grid grid-cols-2 gap-x-3 gap-y-5'].join(' ')}>
-                {categoryItems.map((item) => (
-                  <ProductCard
-                    key={item.id}
-                    item={item}
-                    customizable={groupsForItem(item.id).length > 0}
-                    isFavorite={favoriteIds.has(item.id)}
-                    showFavorite={customer !== null}
-                    onClick={() => setActiveItem(item)}
-                    onQuickAdd={() => quickAdd(item)}
-                    quantity={plainQuantities.get(item.id) ?? 0}
-                    onDecrement={() => quickRemove(item)}
-                    onToggleFavorite={() => void toggleFavorite(item.id)}
-                    formatPrice={formatPrice}
-                    highlight={addedItemId === item.id}
-                  />
-                ))}
+                {renderMenuItems(categoryItems)}
               </div>
             </section>
           )
@@ -528,22 +572,7 @@ export function OrderPageClient({
           <section ref={setRef('uncategorized')} className="scroll-mt-16 pb-8">
             {showCategoryHeadings && <h2 className="shop-display-font text-h2 text-heading">Others</h2>}
             <div className={[showCategoryHeadings ? 'mt-3' : '', 'grid grid-cols-2 gap-x-3 gap-y-5'].join(' ')}>
-              {uncategorizedItems.map((item) => (
-                <ProductCard
-                  key={item.id}
-                  item={item}
-                  customizable={groupsForItem(item.id).length > 0}
-                  isFavorite={favoriteIds.has(item.id)}
-                  showFavorite={customer !== null}
-                  onClick={() => setActiveItem(item)}
-                  onQuickAdd={() => quickAdd(item)}
-                  quantity={plainQuantities.get(item.id) ?? 0}
-                  onDecrement={() => quickRemove(item)}
-                  onToggleFavorite={() => void toggleFavorite(item.id)}
-                  formatPrice={formatPrice}
-                  highlight={addedItemId === item.id}
-                />
-              ))}
+              {renderMenuItems(uncategorizedItems)}
             </div>
           </section>
         )}

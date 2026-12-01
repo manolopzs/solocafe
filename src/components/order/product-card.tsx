@@ -2,13 +2,12 @@
 
 import { PhosphorIcon } from '@/components/icons/phosphor'
 import { vibrate } from '@/lib/vibrate'
-import { MenuTileImage } from '@/components/order/menu-tile-image'
+import { hasMenuTileImage, MenuTileImage } from '@/components/order/menu-tile-image'
 import { storefrontItemName } from '@/lib/storefront-menu'
 import type { MenuItem } from '@/types'
 
 /**
- * Menu grid item: a 1:1 surface tile (radius 20) with the cut-out, the
- * "+" disc 8 from the tile corner, then name (16/22) and price below.
+ * Photo items use a square tile; placeholder-only items use a compact text row.
  */
 export function ProductCard({
   item,
@@ -37,6 +36,44 @@ export function ProductCard({
   highlight?: boolean
 }) {
   const displayName = storefrontItemName(item.name)
+
+  if (!hasMenuTileImage(item)) {
+    return (
+      <article
+        className="group relative flex min-h-16 w-full items-center gap-3 rounded-none bg-transparent py-3.5 shadow-none"
+        data-testid="menu-text-row"
+      >
+        <button
+          type="button"
+          onClick={onClick}
+          aria-label={displayName}
+          className="min-w-0 flex-1 py-1 text-left touch-manipulation"
+        >
+          <h3 className="line-clamp-2 break-words text-product text-foreground">{displayName}</h3>
+          <p className="mt-0.5 whitespace-nowrap text-base font-semibold leading-[22px] tabular-nums text-foreground">
+            {formatPrice(item.price_cents)}
+          </p>
+        </button>
+        {showFavorite && (
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            className="flex h-11 w-11 shrink-0 items-center justify-center touch-manipulation"
+            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          >
+            <PhosphorIcon
+              name="heart"
+              weight={isFavorite ? 'fill' : 'regular'}
+              className={['h-4 w-4', isFavorite ? 'text-danger' : 'text-muted-foreground'].join(' ')}
+            />
+          </button>
+        )}
+        {!customizable && onQuickAdd && (
+          <QuickAddControl name={displayName} quantity={quantity} onAdd={onQuickAdd} onDecrement={onDecrement} />
+        )}
+      </article>
+    )
+  }
 
   return (
     <article className="group relative flex flex-col">

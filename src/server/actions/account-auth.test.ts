@@ -36,9 +36,16 @@ beforeEach(() => {
   redirectMock.mockClear()
 })
 
-test('signup redirects to a safe relative next path', async () => {
-  await expect(accountSignupAction(null, form({ ...credentials, next: '/main?cart=1' })))
-    .rejects.toThrow('NEXT_REDIRECT /main?cart=1')
+test('signup redirects to a safe relative next path with auto-place', async () => {
+  await expect(accountSignupAction(null, form({ ...credentials, next: '/main?cart=1&place=1' })))
+    .rejects.toThrow('NEXT_REDIRECT /main?cart=1&place=1')
+})
+
+test('signup sends only the customer name to the profile update', async () => {
+  const data = form({ ...credentials, name: 'Ana', phone: '+34 600 000 000', next: '/main?cart=1&place=1' })
+
+  await expect(accountSignupAction(null, data)).rejects.toThrow('NEXT_REDIRECT /main?cart=1&place=1')
+  expect(mockedApiPatch).toHaveBeenCalledWith('/customers/me', { customer: { name: 'Ana' } })
 })
 
 test.each(['//evil.com', 'https://evil.com', '/\\evil.com'])(
@@ -49,9 +56,9 @@ test.each(['//evil.com', 'https://evil.com', '/\\evil.com'])(
   },
 )
 
-test('login redirects to a safe relative next path', async () => {
-  await expect(accountLoginAction(null, form({ ...credentials, next: '/main?cart=1' })))
-    .rejects.toThrow('NEXT_REDIRECT /main?cart=1')
+test('login redirects to a safe relative next path with auto-place', async () => {
+  await expect(accountLoginAction(null, form({ ...credentials, next: '/main?cart=1&place=1' })))
+    .rejects.toThrow('NEXT_REDIRECT /main?cart=1&place=1')
 })
 
 test.each(['//evil.com', 'https://evil.com'])(

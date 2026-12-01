@@ -76,3 +76,30 @@ describe('"Notify me" on the tracker', () => {
     expect(label.firstElementChild?.tagName.toLowerCase()).toBe('svg')
   })
 })
+
+describe('pickup instructions on the order screen', () => {
+  const shop = { id: 'shop-1', name: 'Do Eat', slug: 'do-eat', locale: 'es' } as Order['shop']
+
+  it('shows the localized total for pay-at-counter orders', () => {
+    render(<OrderStatusClient
+      initialOrder={{
+        ...order,
+        payment_status: 'pay_at_counter',
+        total_cents: 265,
+        currency: 'EUR',
+        shop,
+      }}
+    />)
+    expect(screen.getByText('Say your code and pay 2,65 € at the counter.')).toBeInTheDocument()
+  })
+
+  it('keeps the original instructions for paid orders', () => {
+    render(<OrderStatusClient initialOrder={{ ...order, payment_status: 'succeeded' }} />)
+    expect(screen.getByText('Come to the counter and say your code.')).toBeInTheDocument()
+  })
+
+  it('does not repeat the estimated ready time', () => {
+    render(<OrderStatusClient initialOrder={{ ...order, estimated_ready_minutes: 15 }} />)
+    expect(screen.queryByText(/Ready in about/)).not.toBeInTheDocument()
+  })
+})

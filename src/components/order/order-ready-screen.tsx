@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { formatMoney } from '@/lib/ordering'
 import { PickupCode } from '@/components/order/pickup-code'
 import { BarHandoff } from '@/components/order/bar-handoff'
+import { Button } from '@/components/ui/button'
 import { PhosphorIcon } from '@/components/icons/phosphor'
 import type { Order, OrderItem, OrderItemModifier, OrderStatus } from '@/types'
 
@@ -55,105 +56,109 @@ export function OrderReadyScreen({ order, menuHref }: { order: ReadyOrder; menuH
           </Link>
         </div>
 
-        <h1
-          className="mt-10 break-words text-display text-foreground motion-safe:animate-[title-in_320ms_ease-out_80ms_both]"
-        >
-          {name ? `Ready, ${name}!` : 'Ready!'}
-        </h1>
-        <p className="mt-2 text-body-lg text-listo-muted">Your order is ready. Come pick it up.</p>
+        <div className="flex flex-1 flex-col justify-center py-6" data-testid="ready-main-content">
+          <h1 className="break-words text-display text-foreground motion-safe:animate-[title-in_320ms_ease-out_80ms_both]">
+            {name ? `Ready, ${name}!` : 'Ready!'}
+          </h1>
+          <p className="mt-2 text-body-lg text-listo-muted">Your order is ready. Come pick it up.</p>
 
-        <div className="mt-8">
-          <PickupCode
-            orderId={order.id}
-            size="lg"
-            hint="Say it, or tap to show this at the counter"
-            onTap={() => setShowAtBar(true)}
-            data-testid="open-bar-handoff"
-          />
-        </div>
-
-        {order.payment_status !== 'pay_at_counter' && (signedIn ? (
-          <section className="mt-3 rounded-code bg-listo-card px-5 pb-5 pt-5" data-testid="ready-stamp">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="text-[22px] font-semibold leading-7 tracking-[-0.015em]">+1 stamp</p>
-              {loyalty && (
-                <p className="text-body-sm text-listo-muted">
-                  {filled} of {required}
-                </p>
-              )}
-            </div>
-            {loyalty && required <= 12 && (
-              <div className="mt-4 flex justify-between" aria-hidden="true">
-                {Array.from({ length: required }, (_, index) => (
-                  <span
-                    key={index}
-                    data-new={index === filled - 1 ? 'true' : undefined}
-                    className={[
-                      'h-6 w-6 rounded-full border-2',
-                      index < filled ? 'border-foreground bg-foreground' : 'border-foreground/60',
-                      index === filled - 1
-                        ? 'outline outline-2 outline-offset-[3px] outline-foreground motion-safe:animate-[fade-in_400ms_ease-out_520ms_both]'
-                        : '',
-                    ].join(' ')}
-                  />
-                ))}
-              </div>
-            )}
-            {loyalty && shopName && <p className="mt-4 text-body-sm text-listo-muted">Your {shopName} stamp card</p>}
-          </section>
-        ) : (
-          <section
-            className="mt-3 flex items-center justify-between gap-4 rounded-code bg-listo-card px-5 py-5"
-            data-testid="ready-guest-invite"
-          >
-            <div className="min-w-0">
-              <p className="text-h3">Save your stamps</p>
-              <p className="mt-1 max-w-[30ch] text-body-sm text-listo-muted [text-wrap:balance]">
-                With an account, every order earns a stamp.
-              </p>
-            </div>
-            <Link
-              href="/account/signup"
-              className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-foreground px-4 text-[15px] font-semibold text-background"
-            >
-              Sign up
-            </Link>
-          </section>
-        ))}
-
-        <section className="mt-3 overflow-hidden rounded-2xl bg-listo-card text-left text-foreground" data-testid="ready-details">
-          <button
-            type="button"
-            className="flex min-h-16 w-full items-center gap-3 px-5 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground"
-            aria-expanded={showDetails}
-            onClick={() => setShowDetails((open) => !open)}
-          >
-            <span className="min-w-0 flex-1 font-medium">
-              {itemCount} {itemCount === 1 ? 'item' : 'items'}
-            </span>
-            <span className="shrink-0 font-semibold tabular-nums">{formatMoney(order.total_cents, order.currency, order.shop?.locale)}</span>
-            <PhosphorIcon
-              name="caret-right"
-              className={['h-5 w-5 shrink-0 text-listo-muted transition-transform motion-reduce:transition-none', showDetails ? 'rotate-90' : ''].join(' ')}
+          <div className="mt-8">
+            <PickupCode
+              orderId={order.id}
+              size="lg"
+              hint="Say it, or tap to show this at the counter"
+              onTap={() => setShowAtBar(true)}
+              data-testid="open-bar-handoff"
             />
-          </button>
-          {showDetails && (
-            <ul className="divide-y divide-foreground/10 border-t border-foreground/10 px-5 py-2">
-              {order.items.map((item) => (
-                <li key={item.id} className="py-2.5">
-                  <p className="font-medium">
-                    {item.quantity} × {item.item_name_snapshot}
+          </div>
+
+          {order.payment_status !== 'pay_at_counter' && (signedIn ? (
+            <section className="mt-3 rounded-code bg-listo-card px-5 pb-5 pt-5" data-testid="ready-stamp">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-[22px] font-semibold leading-7 tracking-[-0.015em]">+1 stamp</p>
+                {loyalty && (
+                  <p className="text-body-sm text-listo-muted">
+                    {filled} of {required}
                   </p>
-                  {item.modifiers && item.modifiers.length > 0 && (
-                    <p className="text-body-sm text-listo-muted">
-                      {item.modifiers.map((modifier) => modifier.option_name_snapshot).join(', ')}
+                )}
+              </div>
+              {loyalty && required <= 12 && (
+                <div className="mt-4 flex justify-between" aria-hidden="true">
+                  {Array.from({ length: required }, (_, index) => (
+                    <span
+                      key={index}
+                      data-new={index === filled - 1 ? 'true' : undefined}
+                      className={[
+                        'h-6 w-6 rounded-full border-2',
+                        index < filled ? 'border-foreground bg-foreground' : 'border-foreground/60',
+                        index === filled - 1
+                          ? 'outline outline-2 outline-offset-[3px] outline-foreground motion-safe:animate-[fade-in_400ms_ease-out_520ms_both]'
+                          : '',
+                      ].join(' ')}
+                    />
+                  ))}
+                </div>
+              )}
+              {loyalty && shopName && <p className="mt-4 text-body-sm text-listo-muted">Your {shopName} stamp card</p>}
+            </section>
+          ) : (
+            <section
+              className="mt-3 flex items-center justify-between gap-4 rounded-code bg-listo-card px-5 py-5"
+              data-testid="ready-guest-invite"
+            >
+              <div className="min-w-0">
+                <p className="text-h3">Save your stamps</p>
+                <p className="mt-1 max-w-[30ch] text-body-sm text-listo-muted [text-wrap:balance]">
+                  With an account, every order earns a stamp.
+                </p>
+              </div>
+              <Link
+                href="/account/signup"
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-foreground px-4 text-[15px] font-semibold text-background"
+              >
+                Sign up
+              </Link>
+            </section>
+          ))}
+
+          <section className="mt-3 overflow-hidden rounded-2xl bg-listo-card text-left text-foreground" data-testid="ready-details">
+            <button
+              type="button"
+              className="flex min-h-16 w-full items-center gap-3 px-5 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground"
+              aria-expanded={showDetails}
+              onClick={() => setShowDetails((open) => !open)}
+            >
+              <span className="min-w-0 flex-1 font-medium">
+                {itemCount} {itemCount === 1 ? 'item' : 'items'}
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums">{formatMoney(order.total_cents, order.currency, order.shop?.locale)}</span>
+              <PhosphorIcon
+                name="caret-right"
+                className={['h-5 w-5 shrink-0 text-listo-muted transition-transform motion-reduce:transition-none', showDetails ? 'rotate-90' : ''].join(' ')}
+              />
+            </button>
+            {showDetails && (
+              <ul className="divide-y divide-foreground/10 border-t border-foreground/10 px-5 py-2">
+                {order.items.map((item) => (
+                  <li key={item.id} className="py-2.5">
+                    <p className="font-medium">
+                      {item.quantity} × {item.item_name_snapshot}
                     </p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                    {item.modifiers && item.modifiers.length > 0 && (
+                      <p className="text-body-sm text-listo-muted">
+                        {item.modifiers.map((modifier) => modifier.option_name_snapshot).join(', ')}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <Button asChild variant="outline" size="lg" className="mt-6 w-full">
+            <Link href={menuHref}>Back to menu</Link>
+          </Button>
+        </div>
       </div>
 
       {showAtBar && (

@@ -62,7 +62,7 @@ test('signed-out place order redirects to signup without submitting', () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Place order · 2,00 €' }))
 
-  expect(routerPush).toHaveBeenCalledWith('/account/signup?next=%2Fmain%3Fcart%3D1')
+  expect(routerPush).toHaveBeenCalledWith('/account/signup?next=%2Fmain%3Fcart%3D1%26place%3D1')
   expect(onSubmit).not.toHaveBeenCalled()
 })
 
@@ -75,4 +75,19 @@ test('signed-in checkout identifies the account and submits without identity fie
 
   expect(onSubmit).toHaveBeenCalledWith({ pickupType: 'asap', redeemLoyalty: undefined })
   expect(routerPush).not.toHaveBeenCalled()
+})
+
+test('checking the preview shows the loading button without a danger notice', () => {
+  renderCheckout({ customer: {} as Customer, blockedReason: 'checking' })
+
+  const button = screen.getByRole('button', { name: 'Place order · 2,00 €' })
+  expect(button.querySelector('svg')).toHaveClass('animate-spin')
+  expect(button).toBeDisabled()
+  expect(screen.queryByText('Checking your order.')).not.toBeInTheDocument()
+})
+
+test('a real blocked reason still shows its danger notice', () => {
+  renderCheckout({ blockedReason: 'shop_closed' })
+
+  expect(screen.getByText('The coffee shop is closed right now.')).toBeInTheDocument()
 })

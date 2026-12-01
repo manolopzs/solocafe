@@ -3,34 +3,29 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api/client'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
 import { formatMoney } from '@/lib/ordering'
+import { pickupCode } from '@/lib/pickup-code'
 import type { Order, OrderItem } from '@/types'
 
-const statusLabels: Record<string, string> = {
-  pending_payment: 'Pendiente de pago',
-  received: 'Recibido',
-  preparing: 'Preparando',
-  ready: 'Listo',
-  picked_up: 'Entregado',
-  cancelled: 'Cancelado',
-}
+type CardItem = OrderItem & { modifiers?: { option_name_snapshot: string; price_cents: number }[] }
 
-const statusVariants: Record<string, 'default' | 'secondary' | 'warning' | 'success' | 'danger'> = {
-  received: 'secondary',
-  preparing: 'warning',
-  ready: 'success',
-  picked_up: 'default',
-  cancelled: 'danger',
-}
-
-const actionLabels: Record<string, string> = {
-  preparing: 'Preparar',
-  ready: 'Listo',
-  picked_up: 'Entregado',
-  cancelled: 'Cancelar',
+/** The one big action per state. Received goes straight to ready: the API path is received -> preparing -> ready. */
+export function primaryAction(order: Pick<Order, 'status' | 'allowed_transitions'>): {
+  label: string
+  steps: Order['status'][]
+} | null {
+  const transitions = order.allowed_transitions ?? []
+  if (order.status === 'received' && transitions.includes('preparing')) {
+    return { label: 'Marcar listo', steps: ['preparing', 'ready'] }
+  }
+  if (order.status === 'preparing' && transitions.includes('ready')) {
+    return { label: 'Marcar listo', steps: ['ready'] }
+  }
+  if (order.status === 'ready' && transitions.includes('picked_up')) {
+    return { label: 'Entregado', steps: ['picked_up'] }
+  }
+  return null
 }
 
 function useNow(interval = 1000) {
@@ -46,12 +41,7 @@ function useNow(interval = 1000) {
   return now
 }
 
-function getElapsedMinutes(createdAt: string, now: number) {
-  if (!now) return 0
-  return Math.floor((now - new Date(createdAt).getTime()) / 60000)
-}
-
-function formatElapsed(createdAt: string, now: number) {
+export function formatElapsed(createdAt: string, now: number) {
   if (!now) return '0:00'
   const diffMs = now - new Date(createdAt).getTime()
   if (diffMs < 0) return '0:00'
@@ -60,13 +50,15 @@ function formatElapsed(createdAt: string, now: number) {
   const seconds = totalSeconds % 60
   if (minutes < 60) return `${minutes}:${seconds.toString().padStart(2, '0')}`
   const hours = Math.floor(minutes / 60)
-  return `${hours}:${(minutes % 60).toString().padStart(2, '0')}`
+  return `${hours} h ${(minutes % 60).toString().padStart(2, '0')}`
 }
 
-function shortOrderNumber(id: string) {
-  const tail = id.split('-').pop() ?? id
-  const display = tail.length > 6 ? tail.slice(-4) : tail
-  return display.toUpperCase()
+function orderedAt(createdAt: string, timezone?: string) {
+  try {
+    return new Date(createdAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: timezone })
+  } catch {
+    return new Date(createdAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+  }
 }
 
 export function OrderCard({
@@ -76,118 +68,166 @@ export function OrderCard({
   onUpdated,
 }: {
   order: Order
-  items: (OrderItem & { modifiers?: { option_name_snapshot: string; price_cents: number }[] })[]
+  items: CardItem[]
   shopId: string
   onUpdated: (order: Order) => void
 }) {
   const now = useNow()
-  const elapsedMinutes = getElapsedMinutes(order.created_at, now)
-  const transitions = order.allowed_transitions ?? []
-  const primary = transitions.find((status) => status !== 'cancelled')
-  const canCancel = transitions.includes('cancelled')
+  const elapsedMinutes = now ? Math.floor((now - new Date(order.created_at).getTime()) / 60000) : 0
+  const action = primaryAction(order)
+  const canCancel = (order.allowed_transitions ?? []).includes('cancelled')
   const [isPending, setIsPending] = useState(false)
+  const [confirmCancel, setConfirmCancel] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const payAtCounter = order.payment_status === 'pay_at_counter'
+  const isReady = order.status === 'ready'
+  const money = (cents: number) => formatMoney(cents, order.currency ?? 'EUR', order.shop?.locale)
 
-  const advance = async (nextStatus: string) => {
+  const run = async (steps: Order['status'][]) => {
     setIsPending(true)
     setError(null)
     try {
-      const data = await api.patch<{ order: Order }>(`/shops/${shopId}/orders/${order.id}`, {
-        order: { status: nextStatus },
-      })
-      onUpdated(data.order)
+      for (const status of steps) {
+        const data = await api.patch<{ order: Order }>(`/shops/${shopId}/orders/${order.id}`, {
+          order: { status },
+        })
+        onUpdated(data.order)
+      }
     } catch {
-      setError('No se pudo actualizar el pedido.')
+      setError('No se pudo actualizar el pedido. Inténtalo de nuevo.')
     } finally {
       setIsPending(false)
+      setConfirmCancel(false)
     }
   }
 
-  const urgencyClass =
-    elapsedMinutes > 10
-      ? '!bg-danger/10 !border-danger/30 border-l-danger'
-      : elapsedMinutes > 5
-        ? '!bg-warning/10 !border-warning/30 border-l-warning'
-        : 'border-l-border'
+  const timeTone = isReady
+    ? 'bg-success/10 text-success'
+    : elapsedMinutes >= 10
+      ? 'bg-danger/10 text-danger'
+      : elapsedMinutes >= 5
+        ? 'bg-warning/15 text-warning'
+        : 'bg-background text-muted-foreground'
 
   return (
-    <Card variant="outline" className={`flex flex-col overflow-hidden border-l-8 ${urgencyClass}`}>
-      <div className="flex items-start justify-between border-b border-border bg-surface-elevated px-3 py-3 sm:px-4">
-        <div className="min-w-0 flex-1">
-          <p className="font-sans text-5xl font-bold leading-none text-foreground md:text-6xl">
-            #{shortOrderNumber(order.id)}
+    <article
+      data-testid="kds-order-card"
+      aria-label={`Pedido ${pickupCode(order.id)} de ${order.customer_name || 'cliente'}`}
+      className={[
+        'flex min-w-0 flex-col rounded-[24px] border bg-surface-elevated shadow-card',
+        isReady ? 'border-success/40' : 'border-border',
+      ].join(' ')}
+    >
+      <div className="flex items-start justify-between gap-3 px-5 pt-5">
+        <div className="min-w-0">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">Código</p>
+          <p
+            data-testid="kds-pickup-code"
+            className="font-sans text-[3.25rem] font-semibold leading-none tracking-[0.06em] text-foreground tabular-nums md:text-6xl"
+          >
+            {pickupCode(order.id)}
           </p>
-          <p className="mt-2 text-lg font-semibold text-foreground md:text-2xl">
-            {order.customer_name || 'Cliente'}
-          </p>
-          {order.customer_phone && (
-            <p className="text-sm text-muted-foreground sm:text-base">{order.customer_phone}</p>
-          )}
         </div>
-        <div className="flex flex-col items-end gap-2 pl-3">
-          <Badge variant={statusVariants[order.status] ?? 'secondary'} className="px-4 py-1.5 text-base md:text-lg">
-            {statusLabels[order.status]}
-          </Badge>
-          <div className="flex items-center gap-1 text-xl font-semibold text-muted-foreground md:text-2xl">
-            <Icon name="clock" className="h-4 w-4 sm:h-5 sm:w-5" />
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span
+            data-testid="kds-elapsed"
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-lg font-semibold tabular-nums ${timeTone}`}
+          >
+            <Icon name="clock" className="h-4 w-4" />
             {formatElapsed(order.created_at, now)}
-          </div>
+          </span>
+          <span className="text-sm text-muted-foreground">Pedido {orderedAt(order.created_at, order.shop?.timezone)}</span>
         </div>
       </div>
 
-      <div className="flex-1 bg-surface-elevated p-3 sm:p-4">
-        <ul className="space-y-2">
-          {items.map((item) => (
-            <li key={item.id} className="rounded-lg border border-border bg-surface p-2.5 sm:p-3">
-              <span className="text-xl font-bold text-foreground md:text-2xl">
-                {item.quantity}x {item.item_name_snapshot}
-              </span>
+      <div className="flex flex-wrap items-center gap-2 px-5 pt-3">
+        <p className="min-w-0 truncate text-2xl font-semibold text-foreground">{order.customer_name || 'Cliente'}</p>
+        {payAtCounter ? (
+          <span
+            data-testid="kds-payment-badge"
+            className="inline-flex items-center gap-1.5 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground"
+          >
+            <Icon name="credit-card" className="h-3.5 w-3.5" />
+            Pagar en barra · {money(order.total_cents)}
+          </span>
+        ) : order.payment_status === 'succeeded' ? (
+          <span
+            data-testid="kds-payment-badge"
+            className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-sm font-semibold text-success"
+          >
+            <Icon name="check" className="h-3.5 w-3.5" />
+            Pagado
+          </span>
+        ) : null}
+      </div>
+
+      <ul className="mx-5 mt-4 divide-y divide-border border-y border-border">
+        {items.map((item) => (
+          <li key={item.id} className="flex gap-3 py-3">
+            <span className="min-w-9 self-start rounded-lg bg-background px-2 py-0.5 text-center text-xl font-semibold tabular-nums text-foreground">
+              {item.quantity}×
+            </span>
+            <div className="min-w-0">
+              <p className="text-xl font-semibold leading-tight text-foreground">{item.item_name_snapshot}</p>
               {item.modifiers && item.modifiers.length > 0 && (
-                <p className="mt-1 text-base text-muted-foreground md:text-xl">
-                  {item.modifiers.map((m) => m.option_name_snapshot).join(', ')}
+                <p className="mt-0.5 text-lg leading-snug text-foreground/75">
+                  {item.modifiers.map((m) => m.option_name_snapshot).join(' · ')}
                 </p>
               )}
-            </li>
-          ))}
-        </ul>
+            </div>
+          </li>
+        ))}
+      </ul>
 
-        {order.special_instructions && (
-          <div className="mt-3 flex gap-2 rounded-lg border border-border bg-surface p-3 text-base text-foreground md:text-xl">
-            <Icon name="message-circle" className="mt-0.5 h-4 w-4 shrink-0 text-accent sm:h-5 sm:w-5" />
-            {order.special_instructions}
-          </div>
-        )}
-
-        <p className="mt-4 text-lg font-semibold text-foreground md:text-xl">
-          Total: {formatMoney(order.total_cents, order.currency ?? 'EUR')}
+      {order.special_instructions && (
+        <p className="mx-5 mt-3 flex gap-2 rounded-xl bg-background p-3 text-base text-foreground">
+          <Icon name="message-circle" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+          {order.special_instructions}
         </p>
+      )}
+
+      <div className="flex items-baseline justify-between px-5 pt-3">
+        <span className="text-base text-muted-foreground">Total</span>
+        <span className="text-xl font-semibold tabular-nums text-foreground">{money(order.total_cents)}</span>
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-border bg-surface-elevated p-4">
-        {primary && (
+      <div className="mt-auto flex flex-col gap-2 px-5 pb-5 pt-4">
+        {action && (
           <Button
-            variant="primary"
+            variant="espresso"
             size="lg"
-            className="min-h-16 w-full text-xl font-bold touch-manipulation md:text-2xl"
+            className="h-16 w-full text-xl font-semibold touch-manipulation"
             loading={isPending}
-            onClick={() => void advance(primary)}
+            onClick={() => void run(action.steps)}
           >
-            {actionLabels[primary] ?? primary}
+            {action.label}
           </Button>
         )}
-        {canCancel && (
-          <Button
-            variant="outline"
-            size="lg"
-            className="min-h-14 w-full text-lg text-danger hover:bg-danger/10 touch-manipulation"
-            disabled={isPending}
-            onClick={() => void advance('cancelled')}
-          >
-            Cancelar
-          </Button>
-        )}
-        {error && <p className="text-center text-base font-semibold text-danger">{error}</p>}
+        {canCancel &&
+          (confirmCancel ? (
+            <div className="flex items-center justify-between gap-2 rounded-full bg-danger/10 py-1 pl-4 pr-1">
+              <span className="text-sm font-semibold text-danger">¿Cancelar este pedido?</span>
+              <div className="flex gap-1">
+                <Button variant="ghost" size="sm" disabled={isPending} onClick={() => setConfirmCancel(false)}>
+                  No
+                </Button>
+                <Button variant="danger" size="sm" disabled={isPending} onClick={() => void run(['cancelled'])}>
+                  Sí, cancelar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="min-h-11 self-center px-4 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-danger hover:underline touch-manipulation"
+              disabled={isPending}
+              onClick={() => setConfirmCancel(true)}
+            >
+              Cancelar pedido
+            </button>
+          ))}
+        {error && <p role="alert" className="text-center text-sm font-semibold text-danger">{error}</p>}
       </div>
-    </Card>
+    </article>
   )
 }

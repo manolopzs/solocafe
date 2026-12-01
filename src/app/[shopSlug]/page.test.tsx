@@ -53,9 +53,10 @@ describe('/[shopSlug] ?reorder', () => {
     headers.cookies.mockResolvedValue({ get: () => undefined })
   })
 
-  it('requests the cart sheet after returning from signup', async () => {
-    const props = clientProps(await render({ cart: '1' }))
+  it('requests the cart sheet and automatic placement after returning from signup', async () => {
+    const props = clientProps(await render({ cart: '1', place: '1' }))
     expect(props.cartOpen).toBe(true)
+    expect(props.autoPlace).toBe(true)
   })
 
   it('lets a guest repeat a saved order with its token, skipping sold-out items', async () => {
