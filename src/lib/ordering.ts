@@ -52,14 +52,29 @@ export function orderErrorCopy(message: string) {
 
 export const CUSTOMER_TIME_ZONE = 'Europe/Madrid'
 
-export function formatPickupWindow(start: string, end: string, timeZone: string) {
+function formatWindowClocks(start: string, end: string, timeZone: string) {
   const fmt = new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
     timeZone,
   })
-  return `Pickup between ${fmt.format(new Date(start))} and ${fmt.format(new Date(end))}`
+  return { start: fmt.format(new Date(start)), end: fmt.format(new Date(end)) }
+}
+
+export function formatPickupWindow(start: string, end: string, timeZone: string) {
+  const clocks = formatWindowClocks(start, end, timeZone)
+  return `Pickup between ${clocks.start} and ${clocks.end}`
+}
+
+/** Ready window from the same pickup timestamps, not a rewrite of the pickup sentence. */
+export function formatReadyWindow(start: string, end: string, timeZone: string) {
+  const clocks = formatWindowClocks(start, end, timeZone)
+  return `Ready between ${clocks.start} and ${clocks.end}`
+}
+
+export function payAtCounterLine(totalCents: number, currency?: string, locale?: string | null) {
+  return `Say your code and pay ${formatMoney(totalCents, currency, locale ?? undefined)} at the counter.`
 }
 
 const DEFAULT_NUMBER_LOCALE = 'es-ES'

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { getOrderWithItems } from '@/server/queries/orders'
-import { CUSTOMER_TIME_ZONE, formatMoney, formatPickupWindow } from '@/lib/ordering'
+import { CUSTOMER_TIME_ZONE, formatMoney, formatReadyWindow, payAtCounterLine } from '@/lib/ordering'
 import { pickupCode } from '@/lib/pickup-code'
 import { env } from '@/lib/env'
 import { Button } from '@/components/ui/button'
@@ -133,7 +133,7 @@ export function OrderStatusClient({
   const timeZone = order.shop?.timezone || CUSTOMER_TIME_ZONE
   const windowLabel =
     order.pickup_window_starts_at && order.pickup_window_ends_at
-      ? readyBetween(order.pickup_window_starts_at, order.pickup_window_ends_at, timeZone)
+      ? formatReadyWindow(order.pickup_window_starts_at, order.pickup_window_ends_at, timeZone)
       : null
   const menuHref = order.shop?.slug ? `/${order.shop.slug}` : '/'
   const confirmingPayment = paymentReturn && order.status === 'pending_payment'
@@ -277,15 +277,9 @@ function headline(status: OrderStatus) {
 
 function payLine(order: Order) {
   if (order.payment_status === 'pay_at_counter') {
-    return `Say your code and pay ${formatMoney(order.total_cents, order.currency, order.shop?.locale)} at the counter.`
+    return payAtCounterLine(order.total_cents, order.currency, order.shop?.locale)
   }
   return 'Come to the counter and say your code.'
-}
-
-/** Same clock as formatPickupWindow, read as the ready window on this screen. */
-function readyBetween(start: string, end: string, timeZone: string) {
-  const range = formatPickupWindow(start, end, timeZone).replace(/^Pickup between\s+/, '')
-  return `Ready between ${range}`
 }
 
 type SegmentState = 'done' | 'current' | 'next'
