@@ -5,9 +5,7 @@ import { Button } from '@/components/ui/button'
 import { PhosphorIcon } from '@/components/icons/phosphor'
 import { QuantityStepper } from '@/components/order/quantity-stepper'
 import { Sheet } from '@/components/ui/sheet'
-import Image from 'next/image'
-import { MenuTileImage } from '@/components/order/menu-tile-image'
-import { getMenuItemCutout, storefrontItemName } from '@/lib/storefront-menu'
+import { storefrontItemName } from '@/lib/storefront-menu'
 import type { MenuItem, ModifierGroup, ModifierOption } from '@/types'
 
 export function ItemSheet({
@@ -25,7 +23,6 @@ export function ItemSheet({
   onAdd: (quantity: number, modifierIds: string[]) => void
   formatPrice: (cents: number) => string
 }) {
-  const cutout = getMenuItemCutout(item)
   const [quantity, setQuantity] = useState(1)
   const [selected, setSelected] = useState<Record<string, string[]>>(() => {
     const defaults: Record<string, string[]> = {}
@@ -62,30 +59,14 @@ export function ItemSheet({
       onClose={onClose}
       position="bottom"
       bare
-      className="!max-h-none h-[calc(100dvh-56px)] !bg-background sm:left-1/2 sm:right-auto sm:top-auto sm:w-full sm:max-w-[var(--phone-col)] sm:-translate-x-1/2 sm:rounded-t-[24px]"
+      className="!bg-background sm:left-1/2 sm:right-auto sm:top-auto sm:w-full sm:max-w-[var(--phone-col)] sm:-translate-x-1/2 sm:rounded-t-[24px]"
     >
-      <div className="flex min-h-full flex-col">
-        {/* Hero: surface strip with a 48px curve and the cut-out (mock 03) */}
-        <div className="relative h-[430px] shrink-0 overflow-hidden bg-surface">
-          {cutout ? (
-            <Image
-              src={cutout}
-              alt=""
-              width={324}
-              height={324}
-              priority
-              className="absolute left-1/2 top-[40px] h-[324px] w-[324px] -translate-x-1/2"
-            />
-          ) : (
-            <MenuTileImage item={item} sizes="(max-width: 768px) 100vw, 768px" variant="sheet" iconClassName="h-12 w-12" />
-          )}
-          <svg className="absolute inset-x-0 -bottom-px h-12 w-full" viewBox="0 0 390 48" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 48V26Q195 -22 390 26V48Z" className="fill-background" />
-          </svg>
+      <div className="flex flex-col">
+        <div className="flex justify-end px-3 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-4 z-20 flex h-11 w-11 items-center justify-center touch-manipulation"
+            className="flex h-11 w-11 items-center justify-center touch-manipulation"
             aria-label="Close"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-elevated text-foreground shadow-card">
@@ -94,7 +75,7 @@ export function ItemSheet({
           </button>
         </div>
 
-        <div className="relative -mt-5 px-5">
+        <div className="px-5">
           <div className="rounded-card border border-border bg-surface-elevated px-5 pb-5 pt-6 shadow-card">
             <div className="flex items-baseline justify-between gap-4">
               <h2 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-foreground">{storefrontItemName(item.name)}</h2>

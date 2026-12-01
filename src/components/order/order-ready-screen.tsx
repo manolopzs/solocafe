@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react'
 import Link from 'next/link'
-import { formatMoney } from '@/lib/ordering'
+import { formatMoney, payAtCounterLine } from '@/lib/ordering'
 import { PickupCode } from '@/components/order/pickup-code'
 import { BarHandoff } from '@/components/order/bar-handoff'
 import { Button } from '@/components/ui/button'
@@ -70,6 +70,11 @@ export function OrderReadyScreen({ order, menuHref }: { order: ReadyOrder; menuH
               onTap={() => setShowAtBar(true)}
               data-testid="open-bar-handoff"
             />
+            {order.payment_status === 'pay_at_counter' && (
+              <p className="mt-3 w-full max-w-none text-wrap text-center text-[15px] leading-[22px] text-foreground">
+                {payAtCounterLine(order.total_cents, order.currency, order.shop?.locale)}
+              </p>
+            )}
           </div>
 
           {order.payment_status !== 'pay_at_counter' && (signedIn ? (

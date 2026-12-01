@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { render, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { OrderPageClient } from './order-page-client'
 import { useCartPreview } from './hooks/use-cart-preview'
@@ -110,6 +110,11 @@ test('auto-places a ready order once for a signed-in customer', async () => {
     items: [{ menu_item_id: 'latte', quantity: 1, modifier_option_ids: ['oat'] }],
   })
   expect(window.location.search).toBe('?cart=1')
+})
+
+test('the menu clears the tab bar by the bar height, the safe area, and 12px', () => {
+  renderOrder({ customer: null, lines: [] })
+  expect(screen.getByRole('main')).toHaveClass('pb-tab-clear')
 })
 
 test('does not auto-place without a customer', () => {

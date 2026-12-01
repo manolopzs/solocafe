@@ -399,6 +399,19 @@ legend {
   animation: shimmer 1.5s infinite;
 }
 
+@keyframes status-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.status-fill {
+  animation: status-fill 600ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-fill { animation: none; }
+}
+
 body:has([data-hide-bottom-nav]) .customer-bottom-nav {
   display: none;
 }
@@ -457,6 +470,11 @@ body:has([data-hide-bottom-nav]) .customer-bottom-nav {
 /* Space for fixed bars at the bottom: tab bar, or tab bar plus "Ver pedido" */
 .pb-tabs {
   padding-bottom: var(--pad-bottom-tabs);
+}
+
+/* Last menu row clears the tab bar: bar height, the home-indicator inset, and 12px. */
+.pb-tab-clear {
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
 }
 
 .pb-bag {

@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { getOrderWithItems } from '@/server/queries/orders'
-import { CUSTOMER_TIME_ZONE, formatMoney, formatPickupWindow } from '@/lib/ordering'
-import { PickupCode } from '@/components/order/pickup-code'
+import { CUSTOMER_TIME_ZONE, formatMoney, formatReadyWindow, payAtCounterLine } from '@/lib/ordering'
+import { pickupCode } from '@/lib/pickup-code'
 import { env } from '@/lib/env'
 import { Button } from '@/components/ui/button'
 import { StampCard } from '@/components/order/stamp-card'
@@ -12,14 +12,14 @@ import { OrderReadyScreen, showsReadyScreen } from '@/components/order/order-rea
 import { PhosphorIcon } from '@/components/icons/phosphor'
 import type { Order, OrderItem, OrderItemModifier, OrderStatus } from '@/types'
 
-const statusLabels: Record<'received' | 'preparing' | 'ready' | 'picked_up', string> = {
+const trackerSteps = ['received', 'preparing', 'ready'] as const
+type TrackerStep = (typeof trackerSteps)[number]
+
+const statusLabels: Record<TrackerStep, string> = {
   received: 'Ordered',
   preparing: 'Preparing',
   ready: 'Ready',
-  picked_up: 'Picked up',
 }
-
-const statusSteps: Array<'received' | 'preparing' | 'ready' | 'picked_up'> = ['received', 'preparing', 'ready', 'picked_up']
 
 function subscribeNotificationPermission() {
   return () => {}
@@ -128,12 +128,12 @@ export function OrderStatusClient({
     }
   }
 
-  const progressIndex = order.status === 'picked_up' ? statusSteps.length - 1 : statusSteps.indexOf(order.status as 'received')
+  const trackerStep = trackerSteps.find((step) => step === order.status) ?? null
   const shopName = order.shop?.name
   const timeZone = order.shop?.timezone || CUSTOMER_TIME_ZONE
   const windowLabel =
     order.pickup_window_starts_at && order.pickup_window_ends_at
-      ? formatPickupWindow(order.pickup_window_starts_at, order.pickup_window_ends_at, timeZone)
+      ? formatReadyWindow(order.pickup_window_starts_at, order.pickup_window_ends_at, timeZone)
       : null
   const menuHref = order.shop?.slug ? `/${order.shop.slug}` : '/'
   const confirmingPayment = paymentReturn && order.status === 'pending_payment'
@@ -148,82 +148,58 @@ export function OrderStatusClient({
           Back to menu
         </Link>
 
-        <section className="mt-3 rounded-card border border-border bg-surface-elevated p-5 shadow-card">
-          {shopName && (
-            <p className="flex items-center gap-2 text-body-sm font-semibold text-foreground">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pill text-on-pill">
-                <PhosphorIcon name="storefront" className="h-4 w-4" />
-              </span>
-              {shopName}
-            </p>
-          )}
-          <h1 className="mt-3 text-h1s text-heading">
-            {confirmingPayment ? 'Confirming your payment' : headline(order.status)}
-          </h1>
-          <p className="mt-2 text-body text-muted-foreground">
-            {confirmingPayment ? 'It takes a few seconds. This page updates on its own.' : subhead(order.status)}
+        {shopName && (
+          <p className="mt-3 flex items-center gap-2 text-body-sm font-semibold text-foreground">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pill text-on-pill">
+              <PhosphorIcon name="storefront" className="h-4 w-4" />
+            </span>
+            {shopName}
           </p>
-
-          {order.status === 'cancelled' ? (
+        )}
+        <h1 className="mt-4 text-h1s text-foreground">
+          {confirmingPayment ? 'Confirming your payment' : headline(order.status)}
+        </h1>
+        {confirmingPayment && (
+          <p className="mt-2 text-body text-muted-foreground">It takes a few seconds. This page updates on its own.</p>
+        )}
+        {order.status === 'pending_payment' && !confirmingPayment && (
+          <p className="mt-2 text-body text-muted-foreground">Complete the payment so the kitchen receives your order.</p>
+        )}
+        {order.status === 'cancelled' && (
+          <>
+            <p className="mt-2 text-body text-muted-foreground">This order was cancelled.</p>
             <div className="mt-4">
               <Button asChild variant="espresso" size="lg" className="w-full">
                 <Link href={menuHref}>Order again</Link>
               </Button>
             </div>
-          ) : (
-            <>
-              <div className="mt-5">
-                <StatusProgress progressIndex={progressIndex} finished={order.status === 'picked_up'} />
-                <ol className="mt-3 grid grid-cols-4">
-                  {statusSteps.map((step, index) => {
-                    const state = stepState(index, progressIndex, order.status === 'picked_up')
-                    return (
-                      <li
-                        key={step}
-                        className={[
-                          'flex flex-col gap-2',
-                          index === 0 ? 'items-start' : index === statusSteps.length - 1 ? 'items-end' : 'items-center',
-                        ].join(' ')}
-                        data-state={state}
-                      >
-                        <StepMark state={state} number={index + 1} />
-                        <span className={['text-body-sm', state === 'current' ? 'font-semibold text-foreground' : state === 'done' ? 'text-foreground' : 'text-on-pill'].join(' ')}>
-                          {statusLabels[step]}
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ol>
-              </div>
-            </>
-          )}
-        </section>
+          </>
+        )}
 
         {order.status !== 'cancelled' && (
-          <>
-            <PickupCode orderId={order.id} size="md" className="mt-5" />
+          <section className="mt-5 rounded-code bg-sky-tint p-6" data-testid="pickup-code-card">
+            <p className="text-eyebrow text-muted-foreground">PICKUP CODE</p>
+            <p
+              className="mt-2 text-[64px] font-semibold leading-[64px] tabular-nums text-foreground"
+              data-testid="pickup-code"
+            >
+              {pickupCode(order.id)}
+            </p>
+            <p className="mt-3 w-full max-w-none text-wrap text-[15px] leading-[22px] text-foreground">{payLine(order)}</p>
+          </section>
+        )}
 
-            <section className="mt-5 rounded-card border border-border bg-surface-elevated p-5 shadow-card" data-testid="order-status-card">
-              <p className="text-eyebrow text-on-pill">Pickup at</p>
-              {shopName && <p className="mt-2 text-h3 text-foreground">{shopName}</p>}
-              {order.shop?.address && <p className="mt-0.5 text-body-sm text-muted-foreground">{order.shop.address}</p>}
-              {windowLabel && <p className="mt-2 text-body-sm font-semibold text-foreground">{windowLabel}</p>}
-              <p className="mt-3 flex items-center gap-2 text-body-sm text-foreground">
-                <PhosphorIcon name="storefront" className="h-4 w-4 shrink-0" />
-                {order.payment_status === 'pay_at_counter'
-                  ? `Say your code and pay ${formatMoney(order.total_cents, order.currency, order.shop?.locale)} at the counter.`
-                  : 'Come to the counter and say your code.'}
-              </p>
-              {order.shop?.directions_url && (
-                <Button asChild variant="outline" className="mt-4 w-full">
-                  <a href={order.shop.directions_url} target="_blank" rel="noreferrer">
-                    <PhosphorIcon name="map-pin" className="mr-2 h-4 w-4" />
-                    Directions
-                  </a>
-                </Button>
-              )}
-            </section>
-          </>
+        {trackerStep && (
+          <section
+            className="mt-3 rounded-card border border-border bg-surface-elevated p-5"
+            data-testid="order-status-card"
+          >
+            <p className="text-h3 text-foreground">{statusLabels[trackerStep]}</p>
+            {windowLabel && (
+              <p className="mt-1 text-[15px] leading-5 text-muted-foreground">{windowLabel}</p>
+            )}
+            <StatusBar step={trackerStep} />
+          </section>
         )}
 
         {order.loyalty && (
@@ -294,76 +270,37 @@ function headline(status: OrderStatus) {
       return 'Order picked up'
     case 'cancelled':
       return 'Order cancelled'
-    case 'received':
-      return 'We\'ve received your order'
     default:
-      return 'We\'re preparing your order'
+      return 'Order received'
   }
 }
 
-function subhead(status: OrderStatus) {
-  switch (status) {
-    case 'pending_payment':
-      return 'Complete the payment so the kitchen receives your order.'
-    case 'ready':
-      return 'Come pick it up.'
-    case 'picked_up':
-      return 'Thanks for visiting.'
-    case 'cancelled':
-      return 'This order was cancelled.'
-    default:
-      return 'We\'ll update this page when it\'s ready.'
+function payLine(order: Order) {
+  if (order.payment_status === 'pay_at_counter') {
+    return payAtCounterLine(order.total_cents, order.currency, order.shop?.locale)
   }
+  return 'Come to the counter and say your code.'
 }
 
-type StepState = 'done' | 'current' | 'next'
+type SegmentState = 'done' | 'current' | 'next'
 
-function stepState(index: number, progressIndex: number, finished: boolean): StepState {
-  if (finished || index < progressIndex) return 'done'
-  if (index === progressIndex) return 'current'
-  return 'next'
-}
-
-/** Done: check on espresso. Current: espresso disc with a breathing sky dot. Next: 1.5px ring with its number. */
-function StepMark({ state, number }: { state: StepState; number: number }) {
-  if (state === 'done') {
-    return (
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background">
-        <PhosphorIcon name="check" className="h-3.5 w-3.5" />
-      </span>
-    )
-  }
-  if (state === 'current') {
-    return (
-      <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-foreground" aria-current="step">
-        <span className="animate-halo absolute -inset-[5px] rounded-full bg-sky" aria-hidden="true" />
-        <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-foreground">
-          <span className="h-2 w-2 rounded-full bg-sky" />
-        </span>
-      </span>
-    )
-  }
+/** Three 6px segments, 4 apart. Done is text, current is sky, next is pill. Fills in 600ms. */
+function StatusBar({ step }: { step: TrackerStep }) {
+  const current = trackerSteps.indexOf(step)
   return (
-    <span className="flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-muted-foreground bg-surface-elevated text-xs font-semibold text-on-pill">
-      {number}
-    </span>
-  )
-}
-
-/** Four 6px segments, 4 apart, inside the card. Decorative: the steps carry the state. */
-function StatusProgress({ progressIndex, finished }: { progressIndex: number; finished: boolean }) {
-  return (
-    <div className="grid grid-cols-4 gap-1" aria-hidden="true">
-      {statusSteps.map((step, index) => {
-        const state = stepState(index, progressIndex, finished)
+    <div className="mt-4 grid grid-cols-3 gap-1" aria-hidden="true" data-testid="status-bar">
+      {trackerSteps.map((name, index) => {
+        const state: SegmentState = index < current ? 'done' : index === current ? 'current' : 'next'
         return (
-          <span key={step} className="h-1.5 overflow-hidden rounded-full bg-pill">
-            <span
-              className={[
-                'block h-full rounded-full transition-[width] duration-[600ms] ease-[cubic-bezier(.4,0,.2,1)]',
-                state === 'done' ? 'w-full bg-foreground' : state === 'current' ? 'w-full bg-gradient-to-r from-foreground from-40% to-sky to-40%' : 'w-0',
-              ].join(' ')}
-            />
+          <span key={name} data-state={state} className="h-1.5 overflow-hidden rounded-full bg-pill">
+            {state !== 'next' && (
+              <span
+                className={[
+                  'status-fill block h-full w-full origin-left',
+                  state === 'done' ? 'bg-foreground' : 'bg-sky',
+                ].join(' ')}
+              />
+            )}
           </span>
         )
       })}

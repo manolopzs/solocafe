@@ -12,22 +12,17 @@ const item: MenuItem = {
 }
 const formatPrice = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
 
-test.each([
-  ['Latte', 'latte'],
-  ['Cortado', 'cortado'],
-  ['Cafe con leche', 'cafe-con-leche'],
-])('card and sheet show the licensed %s cut-out on a surface tile', (name, file) => {
+test.each(['Latte', 'Cortado', 'Cafe con leche'])('the %s row and sheet stay typographic, with no photo', (name) => {
   const drink = { ...item, name }
   const card = render(<ProductCard item={drink} isFavorite={false} showFavorite={false}
     onClick={() => {}} onToggleFavorite={() => {}} formatPrice={formatPrice} />)
-  const cardImage = card.container.querySelector('img')
-  expect(cardImage?.getAttribute('src')).toContain(encodeURIComponent(`/menu/cutouts/${file}.png`))
-  expect(cardImage?.className).toMatch(/object-contain/)
+  expect(card.container.querySelector('img')).toBeNull()
+  expect(card.getByTestId('menu-text-row')).toHaveClass('min-h-[72px]')
   card.unmount()
   const sheet = render(<ItemSheet item={drink} groups={[]} optionsForGroup={() => []}
     onClose={() => {}} onAdd={() => {}} formatPrice={formatPrice} />)
-  const sheetImage = sheet.container.querySelector('img')
-  expect(sheetImage?.getAttribute('src')).toContain(encodeURIComponent(`/menu/cutouts/${file}.png`))
+  expect(sheet.container.querySelector('img')).toBeNull()
+  expect(sheet.getByRole('heading', { name: name === 'Cafe con leche' ? 'Café con leche' : name })).toBeInTheDocument()
 })
 
 test('displays the accent without changing quick-add or price formatting', () => {
@@ -42,18 +37,17 @@ test('displays the accent without changing quick-add or price formatting', () =>
   expect(onClick).not.toHaveBeenCalled()
 })
 
-test('card and sheet keep an existing photo instead of the generic fallback', () => {
+test('an uploaded photo is not shown on the row or in the sheet', () => {
   const drink = { ...item, image_url: '/custom-photo.jpg' }
   const card = render(<ProductCard item={drink} isFavorite={false} showFavorite={false}
     onClick={() => {}} onToggleFavorite={() => {}} formatPrice={formatPrice} />)
-  expect(card.container.querySelector('img')?.getAttribute('src')).toContain(encodeURIComponent('/custom-photo.jpg'))
-  expect(card.container.querySelector('img')?.style.objectPosition).toBe('')
+  expect(card.container.querySelector('img')).toBeNull()
+  expect(card.getByTestId('menu-text-row')).toBeInTheDocument()
   card.unmount()
   const sheet = render(<ItemSheet item={drink} groups={[]} optionsForGroup={() => []}
     onClose={() => {}} onAdd={() => {}} formatPrice={formatPrice} />)
-  expect(sheet.container.querySelector('img')?.getAttribute('src')).toContain(encodeURIComponent('/custom-photo.jpg'))
-  expect(sheet.container.querySelector('img')?.style.objectPosition).toBe('')
-  expect(screen.getByRole('heading', { name: 'Café con leche', hidden: true })).toBeInTheDocument()
+  expect(sheet.container.querySelector('img')).toBeNull()
+  expect(screen.getByRole('heading', { name: 'Café con leche' })).toBeInTheDocument()
 })
 
 test('category tabs display Café without mutating the stored category', () => {
@@ -70,28 +64,30 @@ test('category tabs render nothing when there is only one category', () => {
   expect(container.firstChild).toBeNull()
 })
 
-test('puts name and price under the tile and the + disc 8px from its corner', () => {
+test('puts the name on the left, the price on the right, and the + disc beside the price', () => {
   const onQuickAdd = jest.fn()
   const onClick = jest.fn()
   const { container } = render(
-    <ProductCard item={item} isFavorite={false} showFavorite={false} onClick={onClick}
+    <ProductCard item={item} caption="Small or large · 7 milks" isFavorite={false} showFavorite={false} onClick={onClick}
       onQuickAdd={onQuickAdd} onToggleFavorite={() => {}} formatPrice={formatPrice} />,
   )
-  const tile = container.querySelector('.aspect-square')!
+  expect(container.querySelector('.aspect-square')).toBeNull()
   const price = screen.getByText('3,00 €')
-  const name = screen.getByRole('heading', { name: 'Café con leche', hidden: true })
-  expect(tile).not.toContainElement(price)
-  expect(tile).not.toContainElement(name)
+  const name = screen.getByRole('heading', { name: 'Café con leche' })
   expect(name).not.toContainElement(price)
-  expect(price.className).toMatch(/whitespace-nowrap/)
-  expect(name.className).toMatch(/line-clamp-2/)
+  expect(price.className).toMatch(/tabular-nums/)
+  expect(name.className).toMatch(/text-h3/)
+  expect(screen.getByText('Small or large · 7 milks').className).toMatch(/text-muted-foreground/)
 
+  const row = screen.getByRole('button', { name: 'Café con leche' })
   const quickAdd = screen.getByRole('button', { name: 'Add Café con leche' })
-  expect(tile).toContainElement(quickAdd)
-  expect(quickAdd.parentElement?.parentElement?.className).toMatch(/bottom-2 right-2/)
+  expect(row.compareDocumentPosition(quickAdd) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(row.compareDocumentPosition(price) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   fireEvent.click(quickAdd)
   expect(onQuickAdd).toHaveBeenCalledTimes(1)
   expect(onClick).not.toHaveBeenCalled()
+  fireEvent.click(row)
+  expect(onClick).toHaveBeenCalledTimes(1)
 })
 
 test('an item with no photo and no cut-out uses a text row without an image box', () => {
