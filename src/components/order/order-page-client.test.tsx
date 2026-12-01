@@ -1,0 +1,133 @@
+/** @jest-environment jsdom */
+import { render, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { OrderPageClient } from './order-page-client'
+import { useCartPreview } from './hooks/use-cart-preview'
+import { useShopCart } from './hooks/use-shop-cart'
+import type { CartPreview, Customer, Shop } from '@/types'
+
+jest.mock('next/link', () => ({
+  __esModule: true,
+  default({ children, href }: { children: ReactNode; href: string }) {
+    return <a href={href}>{children}</a>
+  },
+}))
+
+jest.mock('@/server/actions/orders', () => ({ createOrder: jest.fn() }))
+jest.mock('@/server/queries/favorites', () => ({ addFavorite: jest.fn(), removeFavorite: jest.fn() }))
+jest.mock('./hooks/use-cart-preview', () => ({ useCartPreview: jest.fn() }))
+jest.mock('./hooks/use-shop-cart', () => ({ useShopCart: jest.fn() }))
+jest.mock('./checkout-sheet', () => ({ CheckoutSheet: () => null }))
+
+const mockedUseCartPreview = useCartPreview as jest.MockedFunction<typeof useCartPreview>
+const mockedUseShopCart = useShopCart as jest.MockedFunction<typeof useShopCart>
+
+const shop = {
+  id: 'shop-1',
+  slug: 'main',
+  name: 'Solo Cafe',
+  currency: 'EUR',
+  locale: 'en-GB',
+  logo_url: null,
+} as Shop
+const customer = { id: 'customer-1', name: 'Ana' } as Customer
+const cart = {
+  lines: [{ itemId: 'latte', quantity: 1, modifierIds: ['oat'] }],
+  add: jest.fn(),
+  setQuantity: jest.fn(),
+  remove: jest.fn(),
+  replace: jest.fn(),
+  clear: jest.fn(),
+}
+const readyPreview = {
+  total_cents: 450,
+  checkout_blocked_reason: null,
+  lines: [{ line_total_cents: 450, available: true }],
+} as CartPreview
+
+function renderOrder({
+  customer: currentCustomer = customer,
+  blockedReason = null,
+  onCreateOrder = jest.fn(),
+  lines = cart.lines,
+}: {
+  customer?: Customer | null
+  blockedReason?: string | null
+  onCreateOrder?: jest.Mock
+  lines?: typeof cart.lines
+} = {}) {
+  mockedUseShopCart.mockReturnValue({ ...cart, lines })
+  mockedUseCartPreview.mockReturnValue({
+    preview: { ...readyPreview, checkout_blocked_reason: blockedReason },
+    loyalty: null,
+    loading: false,
+    error: null,
+    refresh: jest.fn(),
+  })
+
+  const element = (
+    <OrderPageClient
+      shop={shop}
+      categories={[]}
+      items={[]}
+      modifierGroups={[]}
+      modifierOptions={[]}
+      itemModifierLinks={[]}
+      customer={currentCustomer}
+      reorderOrder={null}
+      reorderCount={0}
+      favoriteIds={[]}
+      recentOrders={[]}
+      cartOpen
+      autoPlace
+      onCreateOrder={onCreateOrder}
+    />
+  )
+  const view = render(element)
+  return {
+    onCreateOrder,
+    rerender(nextLines: typeof cart.lines) {
+      mockedUseShopCart.mockReturnValue({ ...cart, lines: nextLines })
+      view.rerender(element)
+    },
+  }
+}
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  window.history.replaceState(null, '', '/do-eat-ie?cart=1&place=1')
+})
+
+test('auto-places a ready order once for a signed-in customer', async () => {
+  const { onCreateOrder } = renderOrder()
+
+  await waitFor(() => expect(onCreateOrder).toHaveBeenCalledTimes(1))
+  expect(onCreateOrder).toHaveBeenCalledWith({
+    shop_id: 'shop-1',
+    shop_slug: 'main',
+    pickup_type: 'asap',
+    redeem_loyalty: false,
+    items: [{ menu_item_id: 'latte', quantity: 1, modifier_option_ids: ['oat'] }],
+  })
+  expect(window.location.search).toBe('?cart=1')
+})
+
+test('does not auto-place without a customer', () => {
+  const { onCreateOrder } = renderOrder({ customer: null })
+
+  expect(onCreateOrder).not.toHaveBeenCalled()
+})
+
+test('does not auto-place when checkout is blocked', () => {
+  const { onCreateOrder } = renderOrder({ blockedReason: 'shop_closed' })
+
+  expect(onCreateOrder).not.toHaveBeenCalled()
+})
+
+test('does not auto-place an item added after the initial cart was empty', () => {
+  const { onCreateOrder, rerender } = renderOrder({ lines: [] })
+
+  expect(onCreateOrder).not.toHaveBeenCalled()
+  rerender(cart.lines)
+  expect(onCreateOrder).not.toHaveBeenCalled()
+})

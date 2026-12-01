@@ -54,6 +54,7 @@ export function OrderPageClient({
   usualOrder,
   livePreview = true,
   cartOpen = false,
+  autoPlace = false,
   onCreateOrder,
 }: {
   shop: Shop
@@ -70,6 +71,7 @@ export function OrderPageClient({
   usualOrder?: UsualOrder | null
   livePreview?: boolean
   cartOpen?: boolean
+  autoPlace?: boolean
   onCreateOrder?: (input: {
     shop_id: string
     shop_slug: string
@@ -304,7 +306,12 @@ export function OrderPageClient({
     setSheetOpen(true)
   }
 
-  const handleSubmit = async (input: { pickupType: 'asap'; redeemLoyalty?: boolean }) => {
+  const autoPlaceAttempted = useRef(false)
+  const autoPlaceLines = useRef(cart.lines)
+  const submitLines = cart.lines
+  const clearCart = cart.clear
+
+  const handleSubmit = useCallback(async (input: { pickupType: 'asap'; redeemLoyalty?: boolean }) => {
     setLoading(true)
     setError(null)
     const payload = {
@@ -312,7 +319,7 @@ export function OrderPageClient({
       shop_slug: shop.slug,
       pickup_type: input.pickupType,
       redeem_loyalty: input.redeemLoyalty === true && canRedeem,
-      items: cart.lines.map((line) => ({
+      items: submitLines.map((line) => ({
         menu_item_id: line.itemId,
         quantity: line.quantity,
         modifier_option_ids: line.modifierIds,
@@ -321,16 +328,34 @@ export function OrderPageClient({
     try {
       if (onCreateOrder) await onCreateOrder(payload)
       else await createOrder(payload)
-      cart.clear()
+      clearCart()
     } catch (err) {
       if (isNextRedirect(err)) {
-        if (!isAccountSignupRedirect(err)) cart.clear()
+        if (!isAccountSignupRedirect(err)) clearCart()
         throw err
       }
       setLoading(false)
       setError(orderErrorCopy(err instanceof Error ? err.message : ''))
     }
-  }
+  }, [canRedeem, clearCart, onCreateOrder, shop.id, shop.slug, submitLines])
+
+  useEffect(() => {
+    if (!autoPlace) return
+    const url = new URL(window.location.href)
+    url.searchParams.delete('place')
+    window.history.replaceState(null, '', url)
+  }, [autoPlace])
+
+  useEffect(() => {
+    if (!autoPlace || autoPlaceAttempted.current) return
+    if (!customer || cart.lines.length === 0 || cart.lines !== autoPlaceLines.current) {
+      autoPlaceAttempted.current = true
+      return
+    }
+    if (blockedReason !== null || loading) return
+    autoPlaceAttempted.current = true
+    void Promise.resolve().then(() => handleSubmit({ pickupType: 'asap', redeemLoyalty: false }))
+  }, [autoPlace, customer, cart.lines, blockedReason, loading, handleSubmit])
 
   const sheetsOpen = sheetOpen || (cartOpen && !cartReturnDismissed && cart.lines.length > 0)
   const menuIsEmpty = visibleCategories.length === 0 && uncategorizedItems.length === 0

@@ -59,7 +59,7 @@ export function CheckoutSheet({
 
   const submit = () => {
     if (!isSignedIn) {
-      const next = `/${shop.slug}?cart=1`
+      const next = `/${shop.slug}?cart=1&place=1`
       router.push(`/account/signup?next=${encodeURIComponent(next)}`)
       return
     }
@@ -103,7 +103,7 @@ export function CheckoutSheet({
           <Button
             onClick={() => void submit()}
             disabled={!canSubmit}
-            loading={loading}
+            loading={loading || blockedReason === 'checking'}
             variant="cta"
             size="lg"
             className="w-full touch-manipulation"
@@ -187,7 +187,7 @@ export function CheckoutSheet({
           </label>
         )}
 
-        {blockedCopy && (
+        {blockedReason !== 'checking' && blockedCopy && (
           <Notice tone="danger">{blockedCopy}</Notice>
         )}
       </div>
