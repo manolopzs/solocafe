@@ -107,7 +107,7 @@ export function Sheet({ open, onClose, title, children, footer, position = 'bott
       <div
         ref={sheetRef}
         className={[
-          'absolute bg-surface-elevated shadow-2xl transition-all duration-300 ease-out-soft motion-reduce:transition-opacity motion-reduce:duration-150',
+          'absolute bg-surface-elevated shadow-2xl transition-[transform,opacity] duration-300 ease-out-soft motion-reduce:transition-opacity motion-reduce:duration-150',
           isBottom
             ? 'bottom-0 left-0 right-0 top-auto flex max-h-[92vh] flex-col overflow-hidden rounded-t-3xl'
             : isRight

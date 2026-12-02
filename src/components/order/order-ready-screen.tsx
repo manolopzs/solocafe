@@ -44,7 +44,7 @@ export function OrderReadyScreen({ order, menuHref }: { order: ReadyOrder; menuH
 
   return (
     <main
-      className="fixed inset-0 z-50 overflow-y-auto bg-listo-bg text-foreground motion-safe:animate-[fade-in_200ms_ease-out]"
+      className="order-stage-ready fixed inset-0 z-50 overflow-y-auto text-foreground motion-safe:animate-[fade-in_200ms_ease-out]"
       data-testid="order-ready-screen"
       data-hide-bottom-nav
       aria-live="polite"

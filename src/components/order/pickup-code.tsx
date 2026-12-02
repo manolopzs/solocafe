@@ -63,7 +63,7 @@ export function PickupCode({
 
   return (
     <div className={['text-center', className].join(' ')}>
-      <div className="rounded-3xl bg-sky-tint px-6 pb-5 pt-6">
+      <div className="glass rounded-3xl px-6 pb-5 pt-6 text-glass-text">
         <button
           type="button"
           onClick={onTap}
@@ -77,14 +77,14 @@ export function PickupCode({
           aria-label={`Pickup code ${code}. Tap to show this at the counter.`}
           data-testid={dataTestId}
         >
-          <p className="text-eyebrow text-listo-muted">{eyebrow}</p>
+          <p className="text-eyebrow text-glass-text-secondary">{eyebrow}</p>
           <p
-            className="mt-2 text-[64px] font-semibold leading-[72px] tracking-[0.06em] tabular-nums text-listo-code"
+            className="mt-2 text-[64px] font-semibold leading-[72px] tracking-[0.06em] tabular-nums text-glass-text"
             data-testid="ready-pickup-code"
           >
             {code}
           </p>
-          {hint && <p className="mt-2 text-body-sm text-listo-muted">{hint}</p>}
+          {hint && <p className="mt-2 text-body-sm text-glass-text-secondary">{hint}</p>}
         </button>
       </div>
       <button
