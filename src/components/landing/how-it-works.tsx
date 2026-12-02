@@ -1,14 +1,11 @@
-import Image from 'next/image'
-import { Reveal } from './reveal'
-
 const steps = [
   {
     title: 'Discover',
-    description: 'Find your cafe and see the menu.',
+    description: 'Find your café and see the menu.',
   },
   {
     title: 'Order',
-    description: 'Choose your drink and a pickup time. The cafe gets it instantly.',
+    description: 'Choose your drink and a pickup time. The café gets it instantly.',
   },
   {
     title: 'Pick up',
@@ -18,44 +15,30 @@ const steps = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="scroll-mt-24 bg-background px-6 py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl">
-        <Reveal>
-          <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">How it works</p>
-          <h2 className="mt-3 landing-font-display text-3xl font-normal tracking-tight text-heading sm:text-4xl">
-            Three steps. No queue.
-          </h2>
-        </Reveal>
-        <div className="mt-12 grid gap-10 lg:grid-cols-2 lg:items-center">
-          <div className="space-y-8">
-            {steps.map((step, index) => (
-              <Reveal key={step.title} delay={(index + 1) as 1 | 2 | 3}>
-                <div className="flex items-start gap-4">
-                  <span className="landing-font-display w-12 shrink-0 text-3xl font-light leading-none tabular-nums text-muted-foreground/60">
-                    0{index + 1}
-                  </span>
-                  <div className="min-w-0 pt-0.5">
-                    <h3 className="text-lg font-semibold text-foreground">{step.title}</h3>
-                    <p className="mt-1 text-muted-foreground">{step.description}</p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-          <Reveal delay={2}>
-            <div className="overflow-hidden rounded-card">
-              <Image
-                src="/landing/entrega.jpg"
-                alt="Barista handing a takeaway cup to a customer"
-                width={800}
-                height={534}
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="h-auto w-full object-cover"
-                priority={false}
-              />
-            </div>
-          </Reveal>
-        </div>
+    <section id="how-it-works" className="scroll-mt-24 px-5 py-20 lg:px-12 lg:py-32">
+      <div className="mx-auto max-w-[1200px]">
+        <p className="text-eyebrow text-[#bcd5e3]">How it works</p>
+        <h2 className="landing-display mt-3 text-[32px] font-medium leading-[36px] text-[#fdf7f2] lg:text-[56px] lg:leading-[60px]">
+          Three steps. No queue.
+        </h2>
+        <ol className="mt-8 grid gap-3 lg:mt-12 lg:grid-cols-3 lg:gap-6">
+          {steps.map((step, index) => (
+            <li
+              key={step.title}
+              className="rounded-card border border-[#fdf7f2]/10 bg-[#312a27] p-6 lg:p-8"
+            >
+              <p className="text-[48px] leading-none tabular-nums text-[#bcd5e3] lg:text-[64px]">
+                0{index + 1}
+              </p>
+              <h3 className="mt-4 text-[22px] font-semibold leading-[28px] text-[#fdf7f2] lg:text-[24px] lg:leading-[30px]">
+                {step.title}
+              </h3>
+              <p className="mt-2 text-[16px] leading-[24px] text-[#c0bab6] lg:text-[18px] lg:leading-[28px]">
+                {step.description}
+              </p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   )

@@ -33,6 +33,13 @@ function pngSize(file: string) {
 }
 
 describe('Solo Café logo', () => {
+  it('paints the café letters cream on an espresso surface and leaves SOLO on the sky chip', () => {
+    render(<SoloCafeWordmark onDark />)
+    const paths = screen.getByRole('img', { name: 'Solo Café' }).querySelectorAll('path')
+    expect(paths[1]).toHaveAttribute('fill', '#241d1a')
+    expect(paths[2]).toHaveAttribute('fill', '#fdf7f2')
+  })
+
   it('draws the chip wordmark as one labelled image at the header size', () => {
     render(<SoloCafeWordmark height={24} />)
     const logo = screen.getByRole('img', { name: 'Solo Café' })

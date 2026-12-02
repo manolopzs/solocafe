@@ -1,59 +1,61 @@
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { Icon } from '@/components/ui/icon'
-import { Reveal } from './reveal'
-import { KdsTablet } from './kds-tablet'
+import { BarScreen } from './bar-screen'
 
-const benefits = [
+const ticks = [
   'Orders land on your bar screen instantly',
   'You set the menu and how many orders per slot',
   'Customers pay at the counter',
-  'Free during the pilot',
 ]
 
 export function ForCafes() {
   return (
-    <section id="for-cafes" className="scroll-mt-24 bg-surface px-6 py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl">
-        <div className="grid items-center gap-12 lg:grid-cols-2">
-          <Reveal className="order-2">
-            <KdsTablet />
-          </Reveal>
-          <div className="order-1">
-            <Reveal>
-              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">For cafes</p>
-              <h2 className="mt-3 landing-font-display text-3xl font-normal tracking-tight text-heading sm:text-4xl">
-                More orders. Less chaos.
-              </h2>
-              <p className="mt-4 text-lg text-muted-foreground">
-                Customers order ahead. Your bar sees every order on one screen, in real time.
-              </p>
-            </Reveal>
-            <Reveal delay={1}>
-              <ul className="mt-8 space-y-4">
-                {benefits.map((text) => (
-                  <li key={text} className="flex items-start gap-3">
-                    <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-foreground/10">
-                      <Icon name="check" className="h-3 w-3 text-foreground" />
-                    </div>
-                    <span className="text-foreground">{text}</span>
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-            <Reveal delay={2}>
-              <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-                <Button asChild variant="espresso" size="lg" className="w-full whitespace-nowrap sm:w-auto">
-                  <Link href="/auth/signup">Open my cafe for free</Link>
-                </Button>
-                <Button asChild variant="outline" size="lg" className="w-full whitespace-nowrap sm:w-auto">
-                  <Link href="/demo/kds">See the bar screen</Link>
-                </Button>
-              </div>
-            </Reveal>
-          </div>
+    <section id="for-cafes" className="scroll-mt-24 px-5 py-20 lg:px-12 lg:py-32">
+      <div className="mx-auto grid max-w-[1200px] items-center gap-10 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 lg:col-span-5">
+          <p className="text-eyebrow text-[#bcd5e3]">For cafés</p>
+          <h2 className="landing-display mt-3 text-[32px] font-medium leading-[36px] text-[#fdf7f2] lg:text-[56px] lg:leading-[60px]">
+            More orders. Less chaos.
+          </h2>
+          <p className="mt-4 text-[17px] leading-[26px] text-[#c0bab6] lg:text-[20px] lg:leading-[30px]">
+            Customers order ahead. Your bar sees every order on one screen, in real time.
+          </p>
+          <ul className="mt-8 space-y-3">
+            {ticks.map((text) => (
+              <li key={text} className="flex items-start gap-3">
+                <Tick />
+                <span className="text-[16px] leading-[24px] text-[#fdf7f2]">{text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-[16px] leading-[24px] text-[#c0bab6]">
+            Free during the pilot. No monthly fee, no commission.
+          </p>
+          <Link
+            href="/demo/kds"
+            className="mt-4 inline-flex min-h-11 items-center text-base font-medium text-[#fdf7f2] underline-offset-4 hover:underline"
+          >
+            See the bar screen →
+          </Link>
+        </div>
+        <div className="min-w-0 lg:col-span-7 lg:flex lg:justify-end">
+          <BarScreen />
         </div>
       </div>
     </section>
+  )
+}
+
+function Tick() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="mt-0.5 shrink-0 text-[#bcd5e3]">
+      <path
+        d="M4 10.5 8.2 14.5 16 5.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }

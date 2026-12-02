@@ -1,14 +1,10 @@
 import Link from 'next/link'
 import { SoloCafeWordmark } from '@/components/brand/solo-cafe-logo'
 
-const mainLinks = [
-  { href: '/auth/login', label: 'I run a cafe' },
-  { href: '/account/login', label: 'Customer sign in' },
+const links = [
+  { href: '/account/login', label: 'Sign in' },
   { href: '/auth/signup', label: 'Create account' },
   { href: '/demo', label: 'Demo' },
-]
-
-const legalLinks = [
   { href: '/aviso-legal', label: 'Aviso legal' },
   { href: '/privacidad', label: 'Privacidad' },
   { href: '/terminos', label: 'Términos' },
@@ -18,48 +14,22 @@ const legalLinks = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-border bg-background px-6 py-12">
-      <div className="mx-auto max-w-6xl">
-        <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between">
-          <div className="lg:max-w-sm">
-            <Link href="/" aria-label="Solo Café, home">
-              <SoloCafeWordmark height={24} />
+    <footer className="border-t border-[#fdf7f2]/10 px-5 py-8 lg:px-12 lg:py-10">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
+        <Link href="/" className="inline-flex min-h-11 w-fit shrink-0 items-center" aria-label="Solo Café, home">
+          <SoloCafeWordmark height={24} onDark />
+        </Link>
+        <nav aria-label="Footer" className="grid grid-cols-2 lg:flex lg:flex-1 lg:items-center lg:justify-end">
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="flex min-h-11 items-center text-sm text-[#c0bab6] hover:text-[#fdf7f2] lg:px-2.5"
+            >
+              {link.label}
             </Link>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Order ahead. Skip the queue. Pay at the counter.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-8 sm:gap-12 lg:gap-16">
-            <nav aria-label="Solo Café links">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Solo Café
-              </p>
-              <ul className="mt-4 space-y-3">
-                {mainLinks.map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} className="text-sm text-muted-foreground hover:text-foreground">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <nav aria-label="Legal information">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Legal
-              </p>
-              <ul className="mt-4 space-y-3">
-                {legalLinks.map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} className="text-sm text-muted-foreground hover:text-foreground">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </div>
-        </div>
+          ))}
+        </nav>
       </div>
     </footer>
   )

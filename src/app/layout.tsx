@@ -19,6 +19,7 @@ const inter = Inter({
 const fraunces = Fraunces({
   variable: "--font-fraunces",
   subsets: ["latin"],
+  weight: "variable",
 });
 
 const literata = Literata({
