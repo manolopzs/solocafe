@@ -69,24 +69,25 @@
   --tabbar-float: 12px;
   /* Content clearance: float + bar + safe area + 24 */
   --pad-bottom-tabs: calc(var(--tabbar-float) + var(--tabbar-h) + var(--safe-bottom) + 24px);
-  /* The bag bar floats 12px above the capsule; the last row clears its top edge by 16px. */
+  /* The bag bar floats 12px above the capsule. Extra room lets a menu row travel under it. */
   --bagbar-gap: 12px;
-  --pad-bottom-bag: calc(var(--tabbar-float) + var(--tabbar-h) + var(--bagbar-gap) + var(--bagbar-h) + var(--safe-bottom) + 16px);
+  --pad-bottom-bag: calc(var(--tabbar-float) + var(--tabbar-h) + var(--bagbar-gap) + var(--bagbar-h) + var(--safe-bottom) + 16px + 220px);
 
-  /* Liquid glass. Chrome only; one set for light, dark, reduced transparency, and contrast. */
-  --glass-blur: 20px;
-  --glass-saturate: 160%;
-  --glass-fill: rgb(253 247 242 / .80);
-  --glass-fill-dense: rgb(253 247 242 / .88);
-  --glass-highlight: inset 0 1px 0 rgb(255 253 251 / .72);
-  --glass-border: rgb(255 253 251 / .55);
-  --glass-edge: rgb(36 29 26 / .08);
-  --glass-shadow: 0 8px 28px -12px rgb(42 33 28 / .40);
+  /* Liquid glass. Light enough to read on cream, with an edge that still shows. */
+  --glass-blur: 24px;
+  --glass-saturate: 180%;
+  --glass-fill: rgb(253 247 242 / .58);
+  --glass-fill-dense: rgb(253 247 242 / .70);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / .60);
+  --glass-border: rgb(255 255 255 / .72);
+  --glass-edge: rgb(36 29 26 / .20);
+  --glass-shadow: 0 10px 28px -10px rgb(42 33 28 / .38);
   --glass-radius-bar: 999px;
   --glass-radius-panel: 24px;
   --glass-radius-sheet: 28px;
   --glass-text: #241d1a;
-  --glass-text-secondary: #5f4629;
+  /* Dark enough for AA on .58 cream over espresso (worst case ~4.7:1). */
+  --glass-text-secondary: #3a281c;
   --glass-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
@@ -96,17 +97,17 @@
 
 .theme-dark,
 [data-theme='dark'] {
-  --glass-fill: rgb(36 29 26 / .72);
-  --glass-fill-dense: rgb(36 29 26 / .84);
-  --glass-highlight: inset 0 1px 0 rgb(253 247 242 / .18);
-  --glass-border: rgb(253 247 242 / .16);
-  --glass-edge: rgb(253 247 242 / .12);
-  --glass-shadow: 0 8px 28px -12px rgb(0 0 0 / .55);
+  --glass-fill: rgb(36 29 26 / .62);
+  --glass-fill-dense: rgb(36 29 26 / .74);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / .28);
+  --glass-border: rgb(255 255 255 / .24);
+  --glass-edge: rgb(253 247 242 / .32);
+  --glass-shadow: 0 10px 28px -10px rgb(0 0 0 / .55);
   --glass-text: #fdf7f2;
-  --glass-text-secondary: #e4edf2;
+  --glass-text-secondary: #fdf7f2;
 }
 
-@supports not ((backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))) {
+@supports not ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
   :root {
     --glass-fill: rgb(253 247 242 / .96);
     --glass-fill-dense: #fdf7f2;
@@ -594,13 +595,14 @@ body:has([data-hide-bottom-nav]) .customer-bottom-nav {
   background: var(--glass-fill-dense);
 }
 
-/* Full-bleed bars keep the fill and blur, and drop the floating card edge. */
+/* Full-bleed bars keep the fill and blur, plus a bottom hairline on cream. */
 .glass-flush {
   border-radius: 0;
   border-inline: 0;
   border-top: 0;
+  border-bottom: 1px solid var(--glass-edge);
   outline: none;
-  box-shadow: var(--glass-highlight);
+  box-shadow: var(--glass-highlight), 0 1px 0 var(--glass-edge);
 }
 
 /* Same material, no backdrop-filter, so a screen stays within three blurs. */
@@ -609,14 +611,28 @@ body:has([data-hide-bottom-nav]) .customer-bottom-nav {
   backdrop-filter: none;
 }
 
-/* A kitchen board may show many tickets. Blur the first; the rest keep the dense fill. */
-.kds-board > .glass-dense ~ .glass-dense {
+/* A kitchen board may show many tickets. Blur the first header; the rest keep the edge. */
+.kds-board > article ~ article .kds-card-head {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-.glass[data-state='ready'] {
-  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+/* Order screens: a warm field so glass reads without anything scrolling behind it. */
+.order-stage {
+  background:
+    radial-gradient(90% 50% at 12% -8%, rgb(243 214 196 / .95), transparent 58%),
+    radial-gradient(70% 45% at 100% 100%, rgb(188 213 227 / .45), transparent 52%),
+    linear-gradient(180deg, #fdf7f2 0%, #f4e4d6 46%, #e7d0bc 100%);
+}
+
+.order-stage-ready {
+  background:
+    radial-gradient(80% 42% at 50% -10%, rgb(255 253 251 / .72), transparent 56%),
+    linear-gradient(180deg, #d7e6ef 0%, #ead9c8 48%, #f3e7dc 100%);
+}
+
+[data-testid='kds-order-card'][data-state='ready'] {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--success) 40%, transparent);
 }
 
 /* Sticky shop top bar: clear at rest, glass once the menu scrolls under it. Blur is not animated. */
@@ -625,13 +641,6 @@ body:has([data-hide-bottom-nav]) .customer-bottom-nav {
   border-bottom: 1px solid transparent;
 }
 
-.sheet-body[data-scrolled='true'] .item-sheet-chrome {
-  background: var(--glass-fill);
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
-  box-shadow: var(--glass-highlight);
-  border-bottom: 1px solid var(--glass-edge);
-}
 
 /* Landing page motion utilities */
 @media (prefers-reduced-motion: no-preference) {

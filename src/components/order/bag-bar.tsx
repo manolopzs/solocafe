@@ -43,13 +43,13 @@ export function BagBar({
         onClick={onOpen}
         data-pulse={pulseKey > 0 ? 'true' : undefined}
         data-testid="bag-bar"
-        className="phone-col pointer-events-auto flex h-14 animate-bar-in items-center justify-between rounded-full bg-cta pl-5 pr-5 text-cta-foreground shadow-float transition-colors hover:bg-cta-hover active:bg-cta-hover active:scale-[0.98] touch-manipulation motion-reduce:animate-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="glass phone-col pointer-events-auto flex h-14 animate-bar-in items-center justify-between rounded-glass-bar pl-5 pr-5 text-glass-text active:scale-[0.98] touch-manipulation motion-reduce:animate-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <span className="flex items-center gap-2.5 text-button">
           <span
             key={pulseKey}
             className={[
-              'inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-cta-foreground px-[7px] text-[13px] font-bold leading-6 tabular-nums text-cta',
+              'inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-foreground px-[7px] text-[13px] font-bold leading-6 tabular-nums text-background',
               pulseKey > 0 ? 'animate-badge-pop motion-reduce:animate-none' : '',
             ].join(' ')}
           >
