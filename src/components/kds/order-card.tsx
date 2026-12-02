@@ -113,9 +113,10 @@ export function OrderCard({
     <article
       data-testid="kds-order-card"
       aria-label={`Pedido ${pickupCode(order.id)} de ${order.customer_name || 'cliente'}`}
-      className="glass glass-dense flex min-w-0 flex-col rounded-glass-panel"
+      className="flex min-w-0 flex-col overflow-hidden rounded-glass-panel"
       data-state={isReady ? 'ready' : undefined}
     >
+      <div className="kds-card-head glass rounded-t-glass-panel">
       <div className="flex items-start justify-between gap-3 px-5 pt-5">
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-[0.12em] text-glass-text-secondary">Código</p>
@@ -138,7 +139,7 @@ export function OrderCard({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 px-5 pt-3">
+      <div className="flex flex-wrap items-center gap-2 px-5 pb-4 pt-3">
         <p className="min-w-0 truncate text-2xl font-semibold text-glass-text">{order.customer_name || 'Cliente'}</p>
         {payAtCounter ? (
           <span
@@ -158,7 +159,9 @@ export function OrderCard({
           </span>
         ) : null}
       </div>
+      </div>
 
+      <div className="bg-surface-elevated">
       <ul className="mx-5 mt-4 divide-y divide-border border-y border-border">
         {items.map((item) => (
           <li key={item.id} className="flex gap-3 py-3">
@@ -225,6 +228,7 @@ export function OrderCard({
             </button>
           ))}
         {error && <p role="alert" className="text-center text-sm font-semibold text-danger">{error}</p>}
+      </div>
       </div>
     </article>
   )
