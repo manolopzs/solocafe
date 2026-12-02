@@ -121,13 +121,13 @@ export function ItemSheet({
                             className={[
                               'rounded-2xl border px-3 py-3 text-sm font-medium transition-colors touch-manipulation',
                               isSelected
-                                ? 'border-primary bg-primary/10 text-foreground'
-                                : 'border-border bg-surface-elevated text-foreground hover:bg-surface',
+                                ? 'border-foreground bg-foreground text-background'
+                                : 'border-[rgb(36_29_26/0.18)] bg-background text-foreground hover:bg-surface',
                             ].join(' ')}
                           >
                             <span className="block truncate">{option.name}</span>
                             {option.price_cents > 0 && (
-                              <span className="block text-xs tabular-nums text-muted-foreground">+{formatPrice(option.price_cents)}</span>
+                              <span className={['block text-xs tabular-nums', isSelected ? 'text-background' : 'text-glass-text-secondary'].join(' ')}>+{formatPrice(option.price_cents)}</span>
                             )}
                           </button>
                         )
@@ -146,8 +146,8 @@ export function ItemSheet({
                             className={[
                               'flex min-h-12 items-center justify-between gap-3 rounded-2xl border px-3.5 text-left text-sm transition-colors touch-manipulation',
                               isSelected
-                                ? 'border-primary bg-primary/10 text-foreground'
-                                : 'border-border bg-surface-elevated text-foreground hover:bg-surface',
+                                ? 'border-foreground bg-foreground text-background'
+                                : 'border-[rgb(36_29_26/0.18)] bg-background text-foreground hover:bg-surface',
                             ].join(' ')}
                           >
                             <span className="flex items-center gap-3">
@@ -155,7 +155,7 @@ export function ItemSheet({
                                 className={[
                                   'flex h-5 w-5 items-center justify-center border-2',
                                   multiple ? 'rounded-md' : 'rounded-full',
-                                  isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background',
+                                  isSelected ? 'border-background bg-background text-foreground' : 'border-[rgb(36_29_26/0.28)] bg-background',
                                 ].join(' ')}
                                 aria-hidden
                               >
@@ -164,7 +164,7 @@ export function ItemSheet({
                               <span className="font-medium">{option.name}</span>
                             </span>
                             {option.price_cents > 0 && (
-                              <span className="tabular-nums text-muted-foreground">+{formatPrice(option.price_cents)}</span>
+                              <span className={['tabular-nums', isSelected ? 'text-background' : 'text-glass-text-secondary'].join(' ')}>+{formatPrice(option.price_cents)}</span>
                             )}
                           </button>
                         )
