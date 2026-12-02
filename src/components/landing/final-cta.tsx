@@ -4,14 +4,19 @@ import { OpenCafeButton, StudentSignInLink } from './links'
 export function FinalCTA() {
   return (
     <section className="relative px-5 py-20 lg:px-12 lg:py-32">
-      <div className="relative mx-auto max-w-[880px]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[460px]"
+      >
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-[120px] bottom-0"
+          className="mx-auto h-full w-full max-w-[720px]"
           style={{
-            background: 'radial-gradient(60% 80% at 50% 0, rgb(188 213 227 / .28), transparent)',
+            background:
+              'radial-gradient(ellipse at center, rgb(188 213 227 / .28) 0%, transparent 68%)',
           }}
         />
+      </div>
+      <div className="relative mx-auto max-w-[880px]">
         <div className="glass relative flex flex-col items-center rounded-[var(--glass-radius-sheet)] px-6 py-8 text-center text-[color:var(--glass-text)] lg:px-16 lg:py-20">
           <h2 className="landing-display text-[40px] font-medium leading-[44px] text-[color:var(--glass-text)] lg:text-[56px] lg:leading-[60px]">
             Open your café for free.

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { SoloCafeWordmark } from '@/components/brand/solo-cafe-logo'
+import { LandingWordmark } from './wordmark'
 
 const links = [
   { href: '/account/login', label: 'Sign in' },
@@ -17,7 +17,7 @@ export function Footer() {
     <footer className="border-t border-[#fdf7f2]/10 px-5 py-8 lg:px-12 lg:py-10">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
         <Link href="/" className="inline-flex min-h-11 w-fit shrink-0 items-center" aria-label="Solo Café, home">
-          <SoloCafeWordmark height={24} onDark />
+          <LandingWordmark />
         </Link>
         <nav aria-label="Footer" className="grid grid-cols-2 lg:flex lg:flex-1 lg:items-center lg:justify-end">
           {links.map((link) => (

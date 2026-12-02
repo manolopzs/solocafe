@@ -95,7 +95,7 @@ export function WaitlistForm() {
               size="lg"
               disabled={status === 'submitting'}
               aria-busy={status === 'submitting'}
-              className="w-full shrink-0 !border-transparent !bg-[#bcd5e3] !text-[#241d1a] hover:!bg-[#d3e4ee] disabled:!bg-[#bcd5e3] disabled:!text-[#241d1a] sm:w-auto"
+              className="h-14 w-full shrink-0 !border !border-[#fdf7f2]/30 !bg-transparent !text-[#fdf7f2] hover:!bg-[#fdf7f2]/10 disabled:!border-[#fdf7f2]/30 disabled:!bg-transparent disabled:!text-[#fdf7f2] sm:w-auto"
             >
               {status === 'submitting' ? 'Joining...' : 'Join waitlist'}
             </Button>

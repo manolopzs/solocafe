@@ -3,7 +3,7 @@ import { OpenCafeButton, StudentSignInLink } from './links'
 
 export function Hero() {
   return (
-    <section className="px-5 pb-20 pt-[120px] lg:flex lg:min-h-[880px] lg:items-center lg:px-12 lg:pb-16 lg:pt-24">
+    <section className="px-5 pb-20 pt-[120px] lg:flex lg:min-h-[880px] lg:items-center lg:px-12 lg:pb-16 lg:pt-[196px]">
       <div className="mx-auto grid w-full max-w-[1200px] items-center gap-0 lg:grid-cols-12 lg:gap-8">
         <div className="flex min-w-0 flex-col items-start lg:col-span-7">
           <p className="text-eyebrow text-[#bcd5e3]">IE University pilot</p>
