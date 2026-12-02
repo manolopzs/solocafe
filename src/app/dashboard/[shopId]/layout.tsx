@@ -26,14 +26,14 @@ export default async function DashboardLayout({
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/94 px-5 pt-[env(safe-area-inset-top)] backdrop-blur-[14px]">
+      <header className="glass glass-flush sticky top-0 z-40 px-5 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between">
           <div className="flex items-center gap-3">
             <Link href="/" className="flex min-h-11 items-center" aria-label="Solo Café, inicio">
               <SoloCafeWordmark height={24} />
             </Link>
-            <span className="hidden text-sm text-muted-foreground sm:inline">/</span>
-            <span className="hidden max-w-[200px] truncate text-sm font-medium text-foreground sm:inline">
+            <span className="hidden text-sm text-glass-text-secondary sm:inline">/</span>
+            <span className="hidden max-w-[200px] truncate text-sm font-medium text-glass-text sm:inline">
               {shop.name}
             </span>
           </div>

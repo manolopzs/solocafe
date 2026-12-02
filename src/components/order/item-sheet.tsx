@@ -59,10 +59,10 @@ export function ItemSheet({
       onClose={onClose}
       position="bottom"
       bare
-      className="!bg-background sm:left-1/2 sm:right-auto sm:top-auto sm:w-full sm:max-w-[var(--phone-col)] sm:-translate-x-1/2 sm:rounded-t-[24px]"
+      className="!rounded-t-glass-sheet !bg-background sm:left-1/2 sm:right-auto sm:top-auto sm:w-full sm:max-w-[var(--phone-col)] sm:-translate-x-1/2"
     >
       <div className="flex flex-col">
-        <div className="flex justify-end px-3 pt-2">
+        <div className="item-sheet-chrome sticky top-0 z-[1] flex h-14 items-center justify-end px-3">
           <button
             type="button"
             onClick={onClose}

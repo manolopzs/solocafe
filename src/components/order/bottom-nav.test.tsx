@@ -95,6 +95,15 @@ describe('BottomNav Home', () => {
 })
 
 describe('BottomNav look', () => {
+  it('floats a glass capsule above the home indicator', () => {
+    usePathname.mockReturnValue('/inicio')
+    const { container } = render(<BottomNav />)
+    const nav = container.querySelector('nav.customer-bottom-nav')
+    expect(nav?.querySelector('.glass')).toBeInTheDocument()
+    expect(nav?.className).not.toMatch(/border-t/)
+    expect(nav?.className).toMatch(/bottom-\[calc/)
+  })
+
   it('uses Phosphor house/receipt/user icons and a heavier active state', () => {
     usePathname.mockReturnValue('/account/orders')
     const { container } = render(<BottomNav />)
