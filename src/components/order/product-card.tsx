@@ -2,16 +2,17 @@
 
 import { PhosphorIcon } from '@/components/icons/phosphor'
 import { vibrate } from '@/lib/vibrate'
-import { hasMenuTileImage, MenuTileImage } from '@/components/order/menu-tile-image'
 import { storefrontItemName } from '@/lib/storefront-menu'
 import type { MenuItem } from '@/types'
 
 /**
- * Photo items use a square tile; placeholder-only items use a compact text row.
+ * One typographic row for every menu item: name and price, an optional
+ * modifier caption, and the same 36px "+" disc.
  */
 export function ProductCard({
   item,
-  customizable,
+  caption,
+  requiresChoice = false,
   isFavorite,
   showFavorite,
   onClick,
@@ -20,10 +21,11 @@ export function ProductCard({
   onDecrement,
   onToggleFavorite,
   formatPrice,
-  highlight,
 }: {
   item: MenuItem
-  customizable?: boolean
+  caption?: string | null
+  /** Opens the sheet instead of adding, when the item has a required choice. */
+  requiresChoice?: boolean
   isFavorite: boolean
   showFavorite: boolean
   onClick: () => void
@@ -33,91 +35,53 @@ export function ProductCard({
   onDecrement?: () => void
   onToggleFavorite: () => void
   formatPrice: (cents: number) => string
-  highlight?: boolean
 }) {
   const displayName = storefrontItemName(item.name)
-
-  if (!hasMenuTileImage(item)) {
-    return (
-      <article
-        className="group relative flex min-h-16 w-full items-center gap-3 rounded-none bg-transparent py-3.5 shadow-none"
-        data-testid="menu-text-row"
-      >
-        <button
-          type="button"
-          onClick={onClick}
-          aria-label={displayName}
-          className="min-w-0 flex-1 py-1 text-left touch-manipulation"
-        >
-          <h3 className="line-clamp-2 break-words text-product text-foreground">{displayName}</h3>
-          <p className="mt-0.5 whitespace-nowrap text-base font-semibold leading-[22px] tabular-nums text-foreground">
-            {formatPrice(item.price_cents)}
-          </p>
-        </button>
-        {showFavorite && (
-          <button
-            type="button"
-            onClick={onToggleFavorite}
-            className="flex h-11 w-11 shrink-0 items-center justify-center touch-manipulation"
-            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          >
-            <PhosphorIcon
-              name="heart"
-              weight={isFavorite ? 'fill' : 'regular'}
-              className={['h-4 w-4', isFavorite ? 'text-danger' : 'text-muted-foreground'].join(' ')}
-            />
-          </button>
-        )}
-        {!customizable && onQuickAdd && (
-          <QuickAddControl name={displayName} quantity={quantity} onAdd={onQuickAdd} onDecrement={onDecrement} />
-        )}
-      </article>
-    )
-  }
+  const showAdd = Boolean(requiresChoice || onQuickAdd)
 
   return (
-    <article className="group relative flex flex-col">
-      <div
-        className={[
-          'relative aspect-square w-full overflow-hidden rounded-tile bg-surface transition-shadow',
-          highlight ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : '',
-        ].join(' ')}
+    <article
+      className="flex min-h-[72px] w-full items-center gap-2 bg-transparent"
+      data-testid="menu-text-row"
+    >
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={displayName}
+        className="flex min-h-[72px] min-w-0 flex-1 items-center py-3 text-left touch-manipulation"
       >
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-3">
+            <h3 className="min-w-0 break-words text-h3 text-foreground">{displayName}</h3>
+            <span className="shrink-0 text-price tabular-nums text-foreground">{formatPrice(item.price_cents)}</span>
+          </span>
+          {caption && (
+            <span className="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{caption}</span>
+          )}
+        </span>
+      </button>
+      {showFavorite && (
         <button
           type="button"
-          onClick={onClick}
-          className="absolute inset-0 z-[1] touch-manipulation"
-          aria-label={displayName}
+          onClick={onToggleFavorite}
+          className="flex h-11 w-11 shrink-0 items-center justify-center touch-manipulation"
+          aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+        >
+          <PhosphorIcon
+            name="heart"
+            weight={isFavorite ? 'fill' : 'regular'}
+            className={['h-4 w-4', isFavorite ? 'text-danger' : 'text-muted-foreground'].join(' ')}
+          />
+        </button>
+      )}
+      {showAdd && (
+        <QuickAddControl
+          name={displayName}
+          quantity={requiresChoice ? 0 : quantity}
+          onAdd={requiresChoice ? onClick : onQuickAdd!}
+          onDecrement={requiresChoice ? undefined : onDecrement}
         />
-        <MenuTileImage item={item} sizes="(max-width: 640px) 50vw, 320px" />
-        {!customizable && onQuickAdd && (
-          <div className="absolute bottom-2 right-2 z-[2]">
-            <QuickAddControl name={displayName} quantity={quantity} onAdd={onQuickAdd} onDecrement={onDecrement} />
-          </div>
-        )}
-        {showFavorite && (
-          <button
-            type="button"
-            onClick={onToggleFavorite}
-            className="absolute right-0 top-0 z-[2] flex h-11 w-11 items-center justify-center touch-manipulation"
-            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-elevated shadow-card">
-              <PhosphorIcon
-                name="heart"
-                weight={isFavorite ? 'fill' : 'regular'}
-                className={['h-3.5 w-3.5', isFavorite ? 'text-danger' : 'text-muted-foreground'].join(' ')}
-              />
-            </span>
-          </button>
-        )}
-      </div>
-      <button type="button" onClick={onClick} tabIndex={-1} aria-hidden="true" className="mt-3 text-left touch-manipulation">
-        <h3 className="line-clamp-2 break-words text-product text-foreground">{displayName}</h3>
-        <p className="mt-0.5 shrink-0 whitespace-nowrap text-base font-semibold leading-[22px] tabular-nums text-foreground">
-          {formatPrice(item.price_cents)}
-        </p>
-      </button>
+      )}
     </article>
   )
 }

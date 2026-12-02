@@ -399,6 +399,19 @@ legend {
   animation: shimmer 1.5s infinite;
 }
 
+@keyframes status-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.status-fill {
+  animation: status-fill 600ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-fill { animation: none; }
+}
+
 body:has([data-hide-bottom-nav]) .customer-bottom-nav {
   display: none;
 }
@@ -457,6 +470,11 @@ body:has([data-hide-bottom-nav]) .customer-bottom-nav {
 /* Space for fixed bars at the bottom: tab bar, or tab bar plus "Ver pedido" */
 .pb-tabs {
   padding-bottom: var(--pad-bottom-tabs);
+}
+
+/* Last menu row clears the tab bar: bar height, the home-indicator inset, and 12px. */
+.pb-tab-clear {
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
 }
 
 .pb-bag {
@@ -1026,4 +1044,72 @@ body:has([data-hide-bottom-nav]) .customer-bottom-nav {
   .landing-rise {
     animation: none;
   }
+}
+
+/* Landing type and the one load-time motion. Glass tokens below stay a shared block. */
+.landing-display {
+  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+@keyframes landing-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.landing-fade-up {
+  animation: landing-fade-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-fade-up {
+    animation: none;
+  }
+}
+
+.landing-page :where(a, button, summary, [role="button"]):focus-visible {
+  outline-color: #bcd5e3;
+}
+
+:root{
+  --glass-blur:20px; --glass-saturate:160%;
+  --glass-fill:rgb(253 247 242 / .80);          /* cream #fdf7f2 */
+  --glass-fill-dense:rgb(253 247 242 / .88);    /* text-heavy: KDS ticket */
+  --glass-highlight:inset 0 1px 0 rgb(255 253 251 / .72);
+  --glass-border:rgb(255 253 251 / .55);
+  --glass-edge:rgb(36 29 26 / .08);
+  --glass-shadow:0 8px 28px -12px rgb(42 33 28 / .40);
+  --glass-radius-bar:999px; --glass-radius-panel:24px; --glass-radius-sheet:28px;
+  --glass-text:#241d1a; --glass-text-secondary:#5f4629; /* not muted */
+  --glass-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+.theme-dark,[data-theme=dark]{
+  --glass-fill:rgb(36 29 26 / .72); --glass-fill-dense:rgb(36 29 26 / .84);
+  --glass-highlight:inset 0 1px 0 rgb(253 247 242 / .18);
+  --glass-border:rgb(253 247 242 / .16); --glass-edge:rgb(253 247 242 / .12);
+  --glass-shadow:0 8px 28px -12px rgb(0 0 0 / .55);
+  --glass-text:#fdf7f2; --glass-text-secondary:#e4edf2;
+}
+.glass{background:var(--glass-fill);
+  -webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);
+  box-shadow:var(--glass-highlight),var(--glass-shadow);
+  border:1px solid var(--glass-border);outline:1px solid var(--glass-edge);}
+@supports not ((backdrop-filter:blur(20px)) or (-webkit-backdrop-filter:blur(20px))){
+  :root{--glass-fill:rgb(253 247 242 / .96);--glass-fill-dense:#fdf7f2;--glass-blur:0px;--glass-saturate:100%;}
+  .theme-dark,[data-theme=dark]{--glass-fill:rgb(36 29 26 / .96);--glass-fill-dense:#241d1a;}
+}
+@media (prefers-reduced-transparency:reduce){
+  :root{--glass-fill:rgb(253 247 242 / .96);--glass-fill-dense:#fdf7f2;--glass-blur:0px;--glass-saturate:100%;}
+  .theme-dark,[data-theme=dark]{--glass-fill:rgb(36 29 26 / .96);--glass-fill-dense:#241d1a;}
+}
+@media (prefers-contrast:more){
+  :root{--glass-fill:#fdf7f2;--glass-fill-dense:#fdf7f2;--glass-blur:0px;--glass-edge:rgb(36 29 26 / .28);--glass-text-secondary:#241d1a;}
+  .theme-dark,[data-theme=dark]{--glass-fill:#241d1a;--glass-fill-dense:#241d1a;--glass-edge:rgb(253 247 242 / .4);--glass-text-secondary:#fdf7f2;}
 }

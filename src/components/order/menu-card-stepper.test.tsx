@@ -58,10 +58,10 @@ test('shows a stepper with the bag quantity and keeps the full price visible', (
 test('placeholder-only items use a text row with the same price and stepper', () => {
   const onQuickAdd = jest.fn()
   const onDecrement = jest.fn()
-  card({ item: { ...item, name: 'Herbal tea' }, quantity: 2, onQuickAdd, onDecrement, highlight: true })
+  card({ item: { ...item, name: 'Herbal tea' }, quantity: 2, onQuickAdd, onDecrement })
 
   const row = screen.getByTestId('menu-text-row')
-  expect(row).toHaveClass('min-h-16', 'w-full', 'rounded-none', 'bg-transparent', 'py-3.5', 'shadow-none')
+  expect(row).toHaveClass('min-h-[72px]', 'w-full', 'bg-transparent')
   expect(row).not.toHaveClass('ring-2')
   expect(row.querySelector('img')).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Herbal tea' })).toBeInTheDocument()
@@ -89,12 +89,17 @@ test('mixed categories keep photo tiles first and preserve order within each lay
   ])
 })
 
-test('items with options have no quick-add and keep opening the item sheet', () => {
+test('a required choice keeps the + disc and opens the sheet instead of adding', () => {
   const onClick = jest.fn()
-  card({ customizable: true, quantity: 1, onQuickAdd: () => {}, onDecrement: () => {}, onClick })
-  expect(screen.queryByRole('button', { name: /^Add/ })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Café con leche' }))
+  const onQuickAdd = jest.fn()
+  card({ requiresChoice: true, quantity: 1, onQuickAdd, onDecrement: () => {}, onClick })
+  const add = screen.getByRole('button', { name: 'Add Café con leche' })
+  expect(screen.queryByRole('group', { name: 'Quantity of Café con leche' })).not.toBeInTheDocument()
+  fireEvent.click(add)
   expect(onClick).toHaveBeenCalledTimes(1)
+  expect(onQuickAdd).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Café con leche' }))
+  expect(onClick).toHaveBeenCalledTimes(2)
 })
 
 test('add, increment and decrement to zero follow the real bag', () => {

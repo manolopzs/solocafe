@@ -94,7 +94,7 @@ describe('payment return goes to the tracker', () => {
 
     render(<OrderStatusClient initialOrder={counterOrder} accessToken="tok" />)
 
-    expect(screen.getByRole('heading', { name: "We've received your order" })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Order received' })).toBeInTheDocument()
     expect(screen.queryByText('Complete payment')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /pay|payment/i })).not.toBeInTheDocument()
   })

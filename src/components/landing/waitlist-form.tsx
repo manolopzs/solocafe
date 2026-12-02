@@ -91,11 +91,11 @@ export function WaitlistForm() {
             </div>
             <Button
               type="submit"
-              variant="cta"
+              variant="secondary"
               size="lg"
               disabled={status === 'submitting'}
               aria-busy={status === 'submitting'}
-              className="w-full shrink-0 sm:w-auto"
+              className="h-14 w-full shrink-0 !border !border-[#fdf7f2]/30 !bg-transparent !text-[#fdf7f2] hover:!bg-[#fdf7f2]/10 disabled:!border-[#fdf7f2]/30 disabled:!bg-transparent disabled:!text-[#fdf7f2] sm:w-auto"
             >
               {status === 'submitting' ? 'Joining...' : 'Join waitlist'}
             </Button>
@@ -110,9 +110,9 @@ export function WaitlistForm() {
           )}
         </form>
       )}
-      <p className="mt-4 text-center text-sm text-background/60">
+      <p className="mt-4 text-center text-sm text-[#c0bab6]">
         We only use your email to tell you when the app is out.{' '}
-        <Link href="/privacidad" className="underline underline-offset-4 hover:text-background">
+        <Link href="/privacidad" className="underline underline-offset-4 hover:text-[#fdf7f2]">
           Privacy policy
         </Link>
       </p>

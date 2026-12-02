@@ -8,7 +8,7 @@ import { addFavorite, removeFavorite } from '@/server/queries/favorites'
 import { api } from '@/lib/api/client'
 import type { FullMenu } from '@/server/queries/menu'
 import { formatMoney, orderErrorCopy } from '@/lib/ordering'
-import { hasMultipleCategories, storefrontCategoryName } from '@/lib/storefront-menu'
+import { hasMultipleCategories, itemHasRequiredChoice, menuItemCaption, storefrontCategoryName } from '@/lib/storefront-menu'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PhosphorIcon } from '@/components/icons/phosphor'
 import { vibrate } from '@/lib/vibrate'
@@ -19,7 +19,6 @@ import { CategoryTabs } from '@/components/order/category-tabs'
 import { CheckoutSheet } from '@/components/order/checkout-sheet'
 import { ItemSheet } from '@/components/order/item-sheet'
 import { ProductCard } from '@/components/order/product-card'
-import { hasMenuTileImage, menuItemsInDisplayOrder } from '@/components/order/menu-tile-image'
 import { ShopStatusBanner } from '@/components/order/shop-status'
 import { SoloCafeWordmark } from '@/components/brand/solo-cafe-logo'
 import { UsualOrderButton } from '@/components/order/usual-order-button'
@@ -96,7 +95,6 @@ export function OrderPageClient({
   const [sheetOpen, setSheetOpen] = useState(() => (reorderLines?.length ?? 0) > 0)
   const [cartReturnDismissed, setCartReturnDismissed] = useState(false)
   const [redeemLoyalty, setRedeemLoyalty] = useState(false)
-  const [addedItemId, setAddedItemId] = useState<string | null>(null)
   const [bagPulse, setBagPulse] = useState(0)
   const [scrolled, setScrolled] = useState(false)
   const headerRef = useRef<HTMLDivElement>(null)
@@ -266,16 +264,12 @@ export function OrderPageClient({
     cart.add(item.id, quantity, modifierIds)
     setBagPulse((n) => n + 1)
     setActiveItem(null)
-    setAddedItemId(item.id)
-    setTimeout(() => setAddedItemId((id) => (id === item.id ? null : id)), 900)
   }
 
   const quickAdd = (item: MenuItem) => {
     vibrate(10)
     cart.add(item.id, 1, [])
     setBagPulse((n) => n + 1)
-    setAddedItemId(item.id)
-    setTimeout(() => setAddedItemId((id) => (id === item.id ? null : id)), 900)
   }
 
   const quickRemove = (item: MenuItem) => {
@@ -360,38 +354,26 @@ export function OrderPageClient({
   const sheetsOpen = sheetOpen || (cartOpen && !cartReturnDismissed && cart.lines.length > 0)
   const menuIsEmpty = visibleCategories.length === 0 && uncategorizedItems.length === 0
 
-  const renderMenuItems = (categoryItems: MenuItem[]) => {
-    const orderedItems = menuItemsInDisplayOrder(categoryItems)
-    const photoItems = orderedItems.filter(hasMenuTileImage)
-    const textItems = orderedItems.filter((item) => !hasMenuTileImage(item))
-    const renderItem = (item: MenuItem) => (
-      <ProductCard
-        key={item.id}
-        item={item}
-        customizable={groupsForItem(item.id).length > 0}
-        isFavorite={favoriteIds.has(item.id)}
-        showFavorite={customer !== null}
-        onClick={() => setActiveItem(item)}
-        onQuickAdd={() => quickAdd(item)}
-        quantity={plainQuantities.get(item.id) ?? 0}
-        onDecrement={() => quickRemove(item)}
-        onToggleFavorite={() => void toggleFavorite(item.id)}
-        formatPrice={formatPrice}
-        highlight={addedItemId === item.id}
-      />
-    )
-
-    return (
-      <>
-        {photoItems.map(renderItem)}
-        {textItems.length > 0 && (
-          <div className="col-span-2 divide-y divide-border" data-testid="menu-text-list">
-            {textItems.map(renderItem)}
-          </div>
-        )}
-      </>
-    )
-  }
+  const renderMenuItems = (categoryItems: MenuItem[]) => (
+    <div className="divide-y divide-border" data-testid="menu-text-list">
+      {categoryItems.map((item) => (
+        <ProductCard
+          key={item.id}
+          item={item}
+          caption={menuItemCaption(groupsForItem(item.id), modifierOptions)}
+          requiresChoice={itemHasRequiredChoice(item.id, itemModifierLinks, modifierGroups)}
+          isFavorite={favoriteIds.has(item.id)}
+          showFavorite={customer !== null}
+          onClick={() => setActiveItem(item)}
+          onQuickAdd={() => quickAdd(item)}
+          quantity={plainQuantities.get(item.id) ?? 0}
+          onDecrement={() => quickRemove(item)}
+          onToggleFavorite={() => void toggleFavorite(item.id)}
+          formatPrice={formatPrice}
+        />
+      ))}
+    </div>
+  )
 
   return (
     <div className="pb-bag min-h-screen bg-background">
@@ -412,13 +394,7 @@ export function OrderPageClient({
               {shop.name}
             </span>
           </div>
-          <Link
-            href={customer ? '/account' : '/account/login'}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            aria-label={customer ? 'Account' : 'Log in'}
-          >
-            <PhosphorIcon name="user" className="h-[22px] w-[22px]" />
-          </Link>
+          <span className="h-11 w-11 shrink-0" aria-hidden="true" />
         </div>
       </div>
       <header className="phone-col px-5">
@@ -436,16 +412,12 @@ export function OrderPageClient({
             )}
             <h1 className="shop-display-font min-w-0 truncate text-h1 text-heading">{shop.name}</h1>
           </div>
-          <p className="mt-1 flex min-w-0 items-center gap-1.5 text-body-sm text-muted-foreground">
-            {shop.address && (
-              <>
-                <PhosphorIcon name="map-pin" className="h-4 w-4 shrink-0" />
-                <span className="truncate">{shop.address}</span>
-                <span aria-hidden="true">·</span>
-              </>
-            )}
-            <span className="shrink-0">Pickup</span>
-          </p>
+          {shop.address && (
+            <p className="mt-1 flex min-w-0 items-center gap-1.5 text-body-sm text-muted-foreground">
+              <PhosphorIcon name="map-pin" className="h-4 w-4 shrink-0" />
+              <span className="truncate">{shop.address}</span>
+            </p>
+          )}
         </div>
       </header>
 
@@ -545,7 +517,7 @@ export function OrderPageClient({
 
       <CategoryTabs categories={navItems} activeId={activeId} onSelect={scrollTo} />
 
-      <main className="phone-col animate-rise px-5 pt-5">
+      <main className="phone-col animate-rise px-5 pb-tab-clear">
         {menuIsEmpty && (
           <EmptyState
             icon={<PhosphorIcon name="coffee" className="h-6 w-6" />}
@@ -557,23 +529,19 @@ export function OrderPageClient({
           const categoryItems = itemsByCategory.get(category.id) ?? []
           if (categoryItems.length === 0) return null
           return (
-            <section key={category.id} ref={setRef(category.id)} className="scroll-mt-16 pb-8">
+            <section key={category.id} ref={setRef(category.id)} className="scroll-mt-28 pt-8">
               {showCategoryHeadings && (
-                <h2 className="shop-display-font text-h2 text-heading">{storefrontCategoryName(category.name)}</h2>
+                <h2 className="mb-3 text-h2 text-foreground">{storefrontCategoryName(category.name)}</h2>
               )}
-              <div className={[showCategoryHeadings ? 'mt-3' : '', 'grid grid-cols-2 gap-x-3 gap-y-5'].join(' ')}>
-                {renderMenuItems(categoryItems)}
-              </div>
+              {renderMenuItems(categoryItems)}
             </section>
           )
         })}
 
         {uncategorizedItems.length > 0 && (
-          <section ref={setRef('uncategorized')} className="scroll-mt-16 pb-8">
-            {showCategoryHeadings && <h2 className="shop-display-font text-h2 text-heading">Others</h2>}
-            <div className={[showCategoryHeadings ? 'mt-3' : '', 'grid grid-cols-2 gap-x-3 gap-y-5'].join(' ')}>
-              {renderMenuItems(uncategorizedItems)}
-            </div>
+          <section ref={setRef('uncategorized')} className="scroll-mt-28 pt-8">
+            {showCategoryHeadings && <h2 className="mb-3 text-h2 text-foreground">Others</h2>}
+            {renderMenuItems(uncategorizedItems)}
           </section>
         )}
       </main>

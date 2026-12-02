@@ -1,58 +1,25 @@
-import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { DeviceFrame } from './device-frame'
-import { Magnetic } from './magnetic'
+import { ExampleOrder } from './example-order'
+import { OpenCafeButton, StudentSignInLink } from './links'
 
 export function Hero() {
   return (
-    <section className="landing-grain relative overflow-hidden bg-foreground text-background">
-      <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -right-20 top-1/2 h-[600px] w-[600px] -translate-y-1/2 rounded-full bg-[radial-gradient(circle_at_center,var(--surface-elevated)_0%,transparent_65%)] opacity-20 lg:right-[10%]" />
-      </div>
-      <div className="relative mx-auto max-w-6xl px-6 pt-28 pb-32 sm:pt-32 sm:pb-40 lg:pt-40 lg:pb-48">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.25fr_0.75fr]">
-          <div>
-            <h1 className="landing-font-display text-[2.9rem] font-light leading-[1.05] tracking-tight text-background sm:text-[4rem] lg:text-[5.25rem]">
-              Order ahead. Skip the{' '}
-              <span className="landing-font-accent italic">queue</span>.
-            </h1>
-            <p className="mt-6 max-w-lg text-lg text-background/75 sm:text-xl">
-              Pick your coffee on your phone. The cafe makes it. Walk in, show your code, pay at the counter.
-            </p>
-            <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-              <Magnetic className="w-full sm:w-auto">
-                <Button asChild variant="cta" size="lg" className="w-full sm:w-auto">
-                  <Link href="#app">Download the app</Link>
-                </Button>
-              </Magnetic>
-              <Magnetic className="w-full sm:w-auto">
-                <Button
-                  asChild
-                  variant="outline"
-                  size="lg"
-                  className="w-full border-transparent bg-background/10 text-background hover:bg-background/20 hover:text-background sm:w-auto"
-                >
-                  <Link href="#for-cafes">I have a cafe</Link>
-                </Button>
-              </Magnetic>
-            </div>
-          </div>
-          <div className="relative flex justify-center lg:justify-end">
-            <SteamWisps />
-            <DeviceFrame />
-          </div>
+    <section className="px-5 pb-20 pt-[120px] lg:flex lg:min-h-[880px] lg:items-center lg:px-12 lg:pb-16 lg:pt-[196px]">
+      <div className="mx-auto grid w-full max-w-[1200px] items-center gap-0 lg:grid-cols-12 lg:gap-8">
+        <div className="flex min-w-0 flex-col items-start lg:col-span-7">
+          <p className="text-eyebrow text-[#bcd5e3]">IE University pilot</p>
+          <h1 className="landing-display mt-3 text-[44px] font-semibold leading-[46px] text-[#fdf7f2] lg:text-[80px] lg:leading-[82px]">
+            Your café, without the queue.
+          </h1>
+          <p className="mt-5 max-w-[40rem] text-[18px] leading-[28px] text-[#c0bab6] lg:max-w-[30ch] lg:text-[22px] lg:leading-[34px]">
+            Students order ahead on their phones. Your bar sees every order on one screen. Free during the pilot.
+          </p>
+          <OpenCafeButton className="mt-8 lg:mt-10" />
+          <StudentSignInLink className="mt-4" />
+        </div>
+        <div className="mt-12 min-w-0 lg:col-span-5 lg:mt-0 lg:flex lg:justify-end">
+          <ExampleOrder />
         </div>
       </div>
     </section>
-  )
-}
-
-function SteamWisps() {
-  return (
-    <div className="pointer-events-none absolute inset-0 -z-10 overflow-visible" aria-hidden="true">
-      <div className="landing-steam landing-steam-1 absolute left-[20%] top-[10%] h-24 w-1 rounded-full bg-gradient-to-t from-white/10 to-transparent opacity-0" />
-      <div className="landing-steam landing-steam-2 absolute left-[45%] top-[5%] h-32 w-1 rounded-full bg-gradient-to-t from-white/10 to-transparent opacity-0" />
-      <div className="landing-steam landing-steam-3 absolute left-[70%] top-[12%] h-20 w-1 rounded-full bg-gradient-to-t from-white/10 to-transparent opacity-0" />
-    </div>
   )
 }
