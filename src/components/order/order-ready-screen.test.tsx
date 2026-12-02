@@ -46,7 +46,7 @@ function readyOrder(overrides: Partial<Order> = {}) {
 describe('Ready screen on the order status page', () => {
   it('greets the customer by first name and shows the big pickup code', () => {
     render(<OrderStatusClient initialOrder={readyOrder()} />)
-    expect(screen.getByTestId('order-ready-screen')).toHaveClass('bg-listo-bg')
+    expect(screen.getByTestId('order-ready-screen')).toHaveClass('order-stage-ready')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Ready, Ana!$/)
     expect(screen.getByTestId('ready-pickup-code')).toHaveTextContent(/^C0DE$/)
     expect(screen.getByText('Say it, or tap to show this at the counter')).toBeInTheDocument()
