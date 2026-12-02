@@ -256,10 +256,10 @@ export function KdsClient({
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="glass glass-flat flex flex-wrap items-center justify-between gap-3 rounded-glass-panel px-4 py-3">
         <div className="min-w-0">
-          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground">Cocina</h1>
-          {shopName && <p className="truncate text-sm text-muted-foreground">{shopName}</p>}
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-glass-text">Cocina</h1>
+          {shopName && <p className="truncate text-sm text-glass-text-secondary">{shopName}</p>}
         </div>
         <div className="flex items-center gap-2">
           <span
@@ -307,7 +307,7 @@ export function KdsClient({
         </div>
       )}
 
-      <div role="tablist" aria-label="Estado de los pedidos" className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1">
+      <div role="tablist" aria-label="Estado de los pedidos" className="glass grid grid-cols-2 gap-1 rounded-glass-bar p-1">
         {tabs.map((t) => {
           const count = ordersForTab(orders, t.id).length
           const selected = tab === t.id
@@ -320,14 +320,14 @@ export function KdsClient({
               onClick={() => setTab(t.id)}
               className={[
                 'flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-full px-3 text-base font-semibold transition-colors touch-manipulation',
-                selected ? 'bg-foreground text-background shadow-sm' : 'text-foreground hover:bg-background',
+                selected ? 'bg-foreground text-background shadow-sm' : 'text-glass-text hover:bg-background',
               ].join(' ')}
             >
               <span className="truncate">{t.label}</span>
               <span
                 className={[
                   'inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-sm tabular-nums',
-                  selected ? 'bg-background/20 text-background' : 'bg-background text-foreground',
+                  selected ? 'bg-background/20 text-background' : 'bg-background text-glass-text',
                 ].join(' ')}
               >
                 {count}
@@ -346,7 +346,7 @@ export function KdsClient({
       ) : (
         <>
           <p className="-mb-1 text-sm text-muted-foreground">Los más antiguos primero</p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
+          <div className="kds-board grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
             {visible.map((order) => (
               <OrderCard key={order.id} order={order} items={order.items} shopId={shopId} onUpdated={applyOrderUpdate} />
             ))}
