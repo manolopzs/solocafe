@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { SoloCafeWordmark } from '@/components/brand/solo-cafe-logo'
+import { LandingWordmark } from './wordmark'
 
 const links = [
   { href: '#how-it-works', label: 'How it works' },
@@ -14,7 +14,7 @@ export function FloatingNav() {
         className="glass relative mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-3 rounded-[var(--glass-radius-bar)] px-3 text-[color:var(--glass-text)] lg:h-16 lg:px-5"
       >
         <Link href="/" className="inline-flex min-h-11 shrink-0 items-center" aria-label="Solo Café, home">
-          <SoloCafeWordmark height={24} onDark />
+          <LandingWordmark />
         </Link>
 
         <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 lg:flex">
