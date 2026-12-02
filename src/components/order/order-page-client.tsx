@@ -377,16 +377,20 @@ export function OrderPageClient({
 
   return (
     <div className="pb-bag min-h-screen bg-background">
-      <div ref={headerRef} className="shop-top-bar sticky top-0 z-30" data-scrolled={scrolled}>
+      <div
+        ref={headerRef}
+        className={['shop-top-bar sticky top-0 z-30', scrolled ? 'glass glass-flush' : ''].join(' ')}
+        data-scrolled={scrolled}
+      >
         <div className="phone-col flex h-14 items-center justify-between px-5">
-          <Link href="/inicio" className="flex h-11 w-11 items-center justify-center rounded-full text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background" aria-label="Back to Home">
+          <Link href="/inicio" className="flex h-11 w-11 items-center justify-center rounded-full text-glass-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background" aria-label="Back to Home">
             <PhosphorIcon name="arrow-left" className="h-[22px] w-[22px]" />
           </Link>
           <div className="flex min-w-0 flex-col items-center justify-center">
             <SoloCafeWordmark height={20} />
             <span
               className={[
-                'max-w-[160px] truncate text-[13px] font-semibold leading-4 text-heading transition-all duration-200 motion-reduce:transition-none',
+                'max-w-[160px] truncate text-[13px] font-semibold leading-4 text-glass-text transition-all duration-200 motion-reduce:transition-none',
                 scrolled ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0',
               ].join(' ')}
               aria-hidden={!scrolled}

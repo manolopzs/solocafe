@@ -26,7 +26,7 @@ export function CategoryTabs({
   if (categories.length <= 1) return null
 
   return (
-    <div className="sticky top-14 z-30 border-b border-border/60 bg-background/95 backdrop-blur-md">
+    <div className="sticky top-14 z-20 border-b border-border bg-background">
       <div className="phone-col">
         <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth px-5 py-1 no-scrollbar touch-pan-y">
           {categories.map((category) => {

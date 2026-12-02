@@ -36,7 +36,7 @@ export function BagBar({
   return (
     <div
       key={bump}
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-h)+var(--safe-bottom)+var(--bagbar-gap))] z-40 px-5 animate-bag-bump motion-reduce:animate-none"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-float)+var(--tabbar-h)+var(--safe-bottom)+var(--bagbar-gap))] z-40 px-5 animate-bag-bump motion-reduce:animate-none"
     >
       <button
         type="button"
