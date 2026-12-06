@@ -36,10 +36,10 @@ export default async function PublicOrderPage({
   searchParams,
 }: {
   params: Promise<{ shopSlug: string }>
-  searchParams: Promise<{ reorder?: string; token?: string }>
+  searchParams: Promise<{ reorder?: string; token?: string; from?: string }>
 }) {
   const { shopSlug } = await params
-  const { reorder: reorderOrderId, token: reorderToken } = await searchParams
+  const { reorder: reorderOrderId, token: reorderToken, from } = await searchParams
   const signedIn = Boolean((await cookies()).get('token')?.value)
   const [storefront, pastOrder, customer] = await Promise.all([
     getPublicStorefront(shopSlug),
@@ -79,6 +79,7 @@ export default async function PublicOrderPage({
         favoriteIds={favoriteIds}
         recentOrders={recentOrders}
         usualOrder={usualOrder}
+        backToDiscover={from === 'discover'}
       />
     </div>
   )

@@ -37,6 +37,22 @@ export function HouseFill({ className, ...props }: IconSvgProps) {
   )
 }
 
+export function Compass({ className, ...props }: IconSvgProps) {
+  return (
+    <IconSvg className={className} {...props}>
+      <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm45.66-141.66-56,24a8,8,0,0,0-4.34,4.34l-24,56a8,8,0,0,0,10.34,10.34l56-24a8,8,0,0,0,4.34-4.34l24-56A8,8,0,0,0,173.66,74.34ZM147.31,147.31l-42.35,18.15,18.15-42.35,42.35-18.15Z" />
+    </IconSvg>
+  )
+}
+
+export function CompassFill({ className, ...props }: IconSvgProps) {
+  return (
+    <IconSvg className={className} {...props}>
+      <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm51.58,50.34-24,56a8,8,0,0,1-4.34,4.34l-56,24a8,8,0,0,1-10.34-10.34l24-56a8,8,0,0,1,4.34-4.34l56-24A8,8,0,0,1,179.58,74.34ZM128,112a16,16,0,1,0,16,16A16,16,0,0,0,128,112Z" />
+    </IconSvg>
+  )
+}
+
 export function Receipt({ className, ...props }: IconSvgProps) {
   return (
     <IconSvg className={className} {...props}>
@@ -263,6 +279,7 @@ export function ArrowClockwiseFill({ className, ...props }: IconSvgProps) {
 
 export type PhosphorIconName =
   | 'house'
+  | 'compass'
   | 'receipt'
   | 'user'
   | 'arrow-left'
@@ -292,6 +309,7 @@ export interface PhosphorIconProps extends IconSvgProps {
 
 const regularMap: Record<PhosphorIconName, React.ComponentType<IconSvgProps>> = {
   house: House,
+  compass: Compass,
   receipt: Receipt,
   user: User,
   'arrow-left': ArrowLeft,
@@ -317,6 +335,7 @@ const regularMap: Record<PhosphorIconName, React.ComponentType<IconSvgProps>> = 
 
 const fillMap: Record<PhosphorIconName, React.ComponentType<IconSvgProps>> = {
   house: HouseFill,
+  compass: CompassFill,
   receipt: ReceiptFill,
   user: UserFill,
   'arrow-left': ArrowLeft,

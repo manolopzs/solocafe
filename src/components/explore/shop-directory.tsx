@@ -1,18 +1,17 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { hoursConfigured } from '@/lib/ordering'
+import { formatDistance } from '@/lib/distance'
+import { noLastShop, readLastShop, rememberLastShop, sortLastShopFirst, subscribeToLastShop } from '@/lib/last-shop'
 import { Icon } from '@/components/ui/icon'
 import { SoloCafeWordmark } from '@/components/brand/solo-cafe-logo'
 import type { PublicShop } from '@/server/queries/explore'
 
 /** A shop on Inicio, with up to three cut-outs from its own menu for the card art. */
 export type DirectoryShop = PublicShop & { cutouts?: string[] }
-
-function formatDistance(km: number) {
-  if (km < 1) return `${Math.max(1, Math.round(km * 1000))} m`
-  return `${km.toFixed(km < 10 ? 1 : 0)} km`
-}
 
 function shopCountLabel(count: number) {
   return count === 1 ? '1 coffee shop' : `${count} coffee shops`
@@ -39,6 +38,9 @@ export function ShopDirectory({
   /** Shown between the subtitle and "Coffee shops" (e.g. Your usual). */
   children?: ReactNode
 }) {
+  const lastShop = useSyncExternalStore(subscribeToLastShop, readLastShop, noLastShop)
+  const orderedShops = useMemo(() => sortLastShopFirst(shops, lastShop), [shops, lastShop])
+
   return (
     <main className="pb-tabs min-h-screen bg-background">
       <div className="mx-auto max-w-3xl px-5">
@@ -64,14 +66,14 @@ export function ShopDirectory({
         <section className="mt-8" aria-labelledby="coffee-shops">
           <div className="flex items-baseline justify-between">
             <h2 id="coffee-shops" className="text-h2 text-heading">Coffee shops</h2>
-            {shops.length > 0 && <span className="text-caption text-muted-foreground">{shopCountLabel(shops.length)}</span>}
+            {orderedShops.length > 0 && <span className="text-caption text-muted-foreground">{shopCountLabel(orderedShops.length)}</span>}
           </div>
 
-          {shops.length === 0 ? (
+          {orderedShops.length === 0 ? (
             <ComingSoon className="mt-6" title="No coffee shops on the network yet" text="Come back soon to discover new options." />
           ) : (
             <ul className="mt-6 grid gap-6 md:grid-cols-2">
-              {shops.map((shop) => (
+              {orderedShops.map((shop) => (
                 <li key={shop.slug}>
                   <ShopCard shop={shop} showDistance={sort === 'distance'} />
                 </li>
@@ -79,7 +81,7 @@ export function ShopDirectory({
             </ul>
           )}
 
-          {shops.length === 1 && (
+          {orderedShops.length === 1 && (
             <ComingSoon
               className="mt-8"
               title="More coffee shops coming soon"
@@ -96,6 +98,7 @@ function ShopCard({ shop, showDistance }: { shop: DirectoryShop; showDistance: b
   return (
     <Link
       href={`/${encodeURIComponent(shop.slug)}`}
+      onClick={() => rememberLastShop(shop.slug)}
       className="group block overflow-hidden rounded-card border border-border bg-surface-elevated shadow-card"
     >
       <ShopArt shop={shop} />

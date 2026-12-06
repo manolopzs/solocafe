@@ -15,7 +15,7 @@ export function ExploreGeolocation({ hasOrigin }: { hasOrigin: boolean }) {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         if (!active) return
-        const params = new URLSearchParams()
+        const params = new URLSearchParams(window.location.search)
         params.set('lat', position.coords.latitude.toFixed(6))
         params.set('lng', position.coords.longitude.toFixed(6))
         router.replace(`${pathname}?${params.toString()}`, { scroll: false })

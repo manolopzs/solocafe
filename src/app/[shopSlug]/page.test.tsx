@@ -78,4 +78,9 @@ describe('/[shopSlug] ?reorder', () => {
     expect(orders.getPublicOrderView).not.toHaveBeenCalled()
     expect(props.reorderCount).toBe(2)
   })
+
+  it('returns to Discover only when the menu came from Discover', async () => {
+    expect(clientProps(await render({ from: 'discover' })).backToDiscover).toBe(true)
+    expect(clientProps(await render({})).backToDiscover).toBe(false)
+  })
 })

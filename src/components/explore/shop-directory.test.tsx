@@ -1,12 +1,12 @@
 /** @jest-environment jsdom */
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { ShopDirectory, type DirectoryShop } from './shop-directory'
 
 jest.mock('next/link', () => ({
   __esModule: true,
-  default({ children, href }: { children: ReactNode; href: string }) {
-    return <a href={href}>{children}</a>
+  default({ children, href, ...props }: { children: ReactNode; href: string; onClick?: () => void }) {
+    return <a href={href} {...props}>{children}</a>
   },
 }))
 
@@ -15,6 +15,9 @@ function shop(overrides: Partial<DirectoryShop>): DirectoryShop {
     name: 'Café Norte',
     slug: 'cafe-norte',
     address: null,
+    lat: null,
+    lng: null,
+    today: null,
     open_now: true,
     brand_color: '#1f4d3a',
     display_font: 'fraunces',
@@ -38,6 +41,10 @@ describe('ShopDirectory open badge', () => {
 })
 
 describe('ShopDirectory as Home', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+  })
+
   it('links the shop card to its menu with a View menu pill and the real address', () => {
     render(<ShopDirectory sort="name" title="Good afternoon" shops={[shop({ slug: 'solo-cafe', name: 'Solo cafe', address: 'Antonio Acuña 8, Madrid' })]} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Good afternoon' })).toBeInTheDocument()
@@ -64,5 +71,24 @@ describe('ShopDirectory as Home', () => {
   it('has no example data or EJEMPLO badges', () => {
     const { container } = render(<ShopDirectory sort="name" title="Hello" shops={[shop({})]} />)
     expect(container).not.toHaveTextContent(/example/i)
+  })
+
+  it('remembers a shop opened from Home', () => {
+    render(<ShopDirectory sort="name" title="Hello" shops={[shop({})]} />)
+
+    fireEvent.click(screen.getByText('View menu').closest('a')!)
+
+    expect(window.localStorage.getItem('solo-cafe.last-shop')).toBe('cafe-norte')
+  })
+
+  it('sorts the remembered shop first', async () => {
+    window.localStorage.setItem('solo-cafe.last-shop', 'second')
+    const { container } = render(
+      <ShopDirectory sort="name" title="Hello" shops={[shop({ slug: 'first', name: 'First' }), shop({ slug: 'second', name: 'Second' })]} />,
+    )
+
+    await waitFor(() => {
+      expect(Array.from(container.querySelectorAll('li h3')).map((heading) => heading.textContent)).toEqual(['Second', 'First'])
+    })
   })
 })

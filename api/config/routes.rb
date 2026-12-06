@@ -42,6 +42,7 @@ Rails.application.routes.draw do
 
   get "/public/pricing", to: "public/pricing#show"
   get "/public/shops", to: "public/shops#index"
+  get "/public/places", to: "public/places#index"
   get "/public/storefront/:slug", to: "public/storefronts#show"
   get "/public/shops/:shop_id/menu", to: "public/menus#show"
   post "/public/shops/:shop_id/cart/preview", to: "public/carts#preview"

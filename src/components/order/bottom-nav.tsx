@@ -16,7 +16,7 @@ export function isStorefrontPath(pathname: string): boolean {
   return segments.length === 1 && !appSegments.has(segments[0]) && !hiddenPaths.includes(pathname)
 }
 
-/** Customer tabs: Home (/inicio, the shop list and Your usual), Orders and Account. */
+/** Customer tabs: Home, Discover, Orders and Account. */
 export function BottomNav() {
   const pathname = usePathname()
 
@@ -26,6 +26,7 @@ export function BottomNav() {
 
   const navItems = [
     { key: 'inicio', href: CUSTOMER_HOME_PATH, label: 'Home', icon: 'house' as const },
+    { key: 'discover', href: '/explore', label: 'Discover', icon: 'compass' as const },
     { key: 'pedidos', href: '/account/orders', label: 'Orders', icon: 'receipt' as const },
     { key: 'cuenta', href: '/account', label: 'Account', icon: 'user' as const },
   ] as const

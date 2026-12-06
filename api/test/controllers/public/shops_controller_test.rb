@@ -1,7 +1,7 @@
 require "test_helper"
 
 class Public::ShopsControllerTest < ActionDispatch::IntegrationTest
-  PUBLIC_FIELDS = %w[address brand_color display_font hero_photo_url hours_configured name open_now slug].freeze
+  PUBLIC_FIELDS = %w[address brand_color display_font hero_photo_url hours_configured lat lng name open_now slug today].freeze
   DISTANCE_FIELDS = (PUBLIC_FIELDS + %w[distance_km]).sort.freeze
 
   setup do
@@ -45,6 +45,9 @@ class Public::ShopsControllerTest < ActionDispatch::IntegrationTest
       opened = shops["cafe-abierto"]
       assert_equal "Cafe Abierto", opened["name"]
       assert_equal "Orizaba 10", opened["address"]
+      assert_nil opened["lat"]
+      assert_nil opened["lng"]
+      assert_nil opened["today"]
       assert_equal true, opened["open_now"]
       assert_equal false, opened["hours_configured"]
       assert_equal "#1f4d3a", opened["brand_color"]
@@ -58,6 +61,7 @@ class Public::ShopsControllerTest < ActionDispatch::IntegrationTest
       assert_equal [ "cafe-abierto", "cafe-cerrado" ], with_closed.keys.sort
       assert_equal false, with_closed["cafe-cerrado"]["open_now"]
       assert_equal true, with_closed["cafe-cerrado"]["hours_configured"]
+      assert_equal({ "open" => nil, "close" => nil }, with_closed["cafe-cerrado"]["today"])
       assert_nil with_closed["cafe-cerrado"]["address"]
 
       assert_not_includes response.body, open_shop.id
@@ -66,6 +70,21 @@ class Public::ShopsControllerTest < ActionDispatch::IntegrationTest
       assert_not_includes response.body, "acct_secret_closed"
       assert_not_includes response.body, "MXN"
       assert_not_includes response.body, "display_font_family"
+    end
+  end
+
+  test "returns coordinates and saved hours for today in the shop timezone" do
+    hours = Shop::DAY_KEYS.index_with { { "is_open" => true, "open" => "08:15", "close" => "17:45" } }
+    create_shop(name: "Cafe Horas", slug: "cafe-horas", lat: 19.4326, lng: -99.1332, operating_hours: hours)
+
+    travel_to @zone.local(2026, 10, 19, 12, 0, 0) do
+      get "/public/shops", params: { include_closed: "1" }
+
+      assert_response :success
+      shop = response.parsed_body["shops"].find { |item| item["slug"] == "cafe-horas" }
+      assert_in_delta 19.4326, shop["lat"]
+      assert_in_delta(-99.1332, shop["lng"])
+      assert_equal({ "open" => "08:15", "close" => "17:45" }, shop["today"])
     end
   end
 
