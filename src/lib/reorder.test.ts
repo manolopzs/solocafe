@@ -27,6 +27,18 @@ describe('reorderableOrder', () => {
     expect(reorderableOrder(past, 'shop-1', menu)?.items?.map((l) => l.item_id)).toEqual(['latte'])
   })
 
+  it('keeps options the storefront lists without an is_active field', () => {
+    const bare = {
+      items: [item('latte')],
+      modifierOptions: [{ id: 'large' }, { id: 'oat' }] as ModifierOption[],
+    }
+    const past = order([line('latte', ['large', 'oat'])])
+    expect(reorderableOrder(past, 'shop-1', bare)?.items?.[0].modifiers?.map((modifier) => modifier.option_id)).toEqual([
+      'large',
+      'oat',
+    ])
+  })
+
   it('returns null when nothing is left, the order is from another shop, or there is no order', () => {
     expect(reorderableOrder(order([line('agotado')]), 'shop-1', menu)).toBeNull()
     expect(reorderableOrder(order([line('latte')], 'shop-2'), 'shop-1', menu)).toBeNull()
@@ -77,6 +89,16 @@ describe('bagLinesFromOrder', () => {
     expect(bag.skippedOptions).toBe(2)
   })
 
+  it('keeps size and milk when the menu option has no is_active field', () => {
+    const bare = {
+      items: [item('latte')],
+      modifierOptions: [{ id: 'large' }, { id: 'oat' }] as ModifierOption[],
+    }
+    const bag = bagLinesFromOrder(order([named('latte', ['large', 'oat'])]), 'shop-1', bare)
+    expect(bag.lines[0].modifierIds).toEqual(['large', 'oat'])
+    expect(bag.skippedOptions).toBe(0)
+  })
+
   it('adds nothing when the order is from another shop or missing', () => {
     expect(bagLinesFromOrder(order([named('latte')], 'shop-2'), 'shop-1', fullMenu).lines).toEqual([])
     expect(bagLinesFromOrder(null, 'shop-1', fullMenu)).toEqual({ lines: [], skippedItems: 0, skippedOptions: 0 })
@@ -88,8 +110,8 @@ describe('reorderSkipMessage', () => {
     expect(reorderSkipMessage(0, 0)).toBeNull()
     expect(reorderSkipMessage(1, 0)).toBe('1 item is no longer available')
     expect(reorderSkipMessage(2, 0)).toBe('2 items are no longer available')
-    expect(reorderSkipMessage(0, 1)).toBe('1 option is no longer available')
-    expect(reorderSkipMessage(1, 2)).toBe('1 item is no longer available. 2 options are no longer available')
+    expect(reorderSkipMessage(0, 1)).toBe('Some options changed')
+    expect(reorderSkipMessage(1, 2)).toBe('Some options changed')
   })
 })
 
@@ -100,6 +122,14 @@ describe('usualBagLine', () => {
       { items: [item('latte')], modifierOptions: [option('oat'), option('retired', false)] },
     )
     expect(line).toEqual({ itemId: 'latte', quantity: 1, modifierIds: ['oat'] })
+  })
+
+  it('keeps options that have no is_active field', () => {
+    const line = usualBagLine(
+      { menu_item_id: 'latte', modifier_option_ids: ['large', 'oat'] },
+      { items: [item('latte')], modifierOptions: [{ id: 'large' }, { id: 'oat' }] as ModifierOption[] },
+    )
+    expect(line?.modifierIds).toEqual(['large', 'oat'])
   })
 
   it('returns null when the item can no longer be ordered', () => {

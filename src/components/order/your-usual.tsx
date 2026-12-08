@@ -64,7 +64,9 @@ export function YourUsual({
           <p className="mt-2 text-body-sm tabular-nums text-glass-text">
             {formatMoney(latestOrder.total_cents, latestOrder.currency || currency, locale)}
           </p>
-          {skipMessage && <p className="mt-1 text-[13px] leading-[18px] text-glass-text-secondary">{skipMessage}</p>}
+          {skipMessage && (
+            <p className="mt-1 truncate text-[13px] leading-[18px] text-glass-text-secondary">{skipMessage}</p>
+          )}
           <Button
             type="button"
             variant="espresso"
@@ -89,7 +91,7 @@ export function YourUsual({
                 onClick={() => reorder(order)}
                 className="glass glass-flat max-w-[220px] shrink-0 rounded-glass-bar px-4 py-2 text-left text-sm font-semibold text-glass-text active:scale-[0.98]"
               >
-                <span className="line-clamp-1">{recentLabel(order)}</span>
+                <span className="line-clamp-1">{recentLabel(order, shopId, menu)}</span>
               </button>
             ))}
           </div>
@@ -108,7 +110,7 @@ export function YourUsual({
                   <div className="min-w-0 flex-1 py-2">
                     <p className="truncate text-h3 text-foreground">{name}</p>
                     {detail.length > 0 && (
-                      <p className="truncate text-[13px] leading-[18px] text-muted-foreground">{detail.join(', ')}</p>
+                      <p className="truncate text-[13px] leading-[18px] text-muted-foreground">{detail.join(' · ')}</p>
                     )}
                   </div>
                   <button
@@ -136,16 +138,19 @@ function lineLabel(line: BagLine) {
   return line.quantity > 1 ? `${line.quantity} × ${name}` : name
 }
 
-function recentLabel(order: Order) {
-  const lines = order.items ?? []
+function recentLabel(
+  order: Order,
+  shopId: string,
+  menu: { items: MenuItem[]; modifierOptions: ModifierOption[] },
+) {
+  const lines = bagLinesFromOrder(order, shopId, menu).lines
   if (lines.length === 0) return 'Previous order'
   if (lines.length === 1) {
     const line = lines[0]
-    const options = (line.modifiers ?? []).map((modifier) => modifier.option_name_snapshot).filter(Boolean)
-    const name = storefrontItemName(line.item_name_snapshot)
-    return options.length > 0 ? `${name} · ${options.join(', ')}` : name
+    const name = storefrontItemName(line.name)
+    return line.optionNames.length > 0 ? `${name} · ${line.optionNames.join(', ')}` : name
   }
-  return lines.map((line) => storefrontItemName(line.item_name_snapshot)).join(', ')
+  return lines.map((line) => storefrontItemName(line.name)).join(', ')
 }
 
 function keptOptionNames(usual: YourUsualItem, modifierIds: string[]) {

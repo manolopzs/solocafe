@@ -6,7 +6,7 @@ import type { MenuItem, ModifierOption, Order, YourUsualItem } from '@/types'
 
 const item = (id: string, extra: Partial<MenuItem> = {}) =>
   ({ id, name: id === 'latte' ? 'Latte' : 'Cookie', is_active: true, is_86ed: false, price_cents: 450, ...extra }) as MenuItem
-const option = (id: string, name: string, is_active = true) => ({ id, name, is_active }) as ModifierOption
+const option = (id: string, name: string) => ({ id, name }) as ModifierOption
 
 const latest = {
   id: 'latest',
@@ -32,11 +32,20 @@ const recent = {
   shop_id: 'shop-1',
   total_cents: 200,
   currency: 'EUR',
-  items: [{ item_id: 'cookie', quantity: 1, item_name_snapshot: 'Cookie', modifiers: [] }],
+  items: [
+    { item_id: 'cookie', quantity: 1, item_name_snapshot: 'Cookie', modifiers: [] },
+    { item_id: 'sold-out', quantity: 1, item_name_snapshot: 'Mocha', modifiers: [] },
+  ],
 } as unknown as Order
 
 const usuals: YourUsualItem[] = [
-  { menu_item_id: 'latte', name: 'Latte', times_ordered: 4, modifier_option_ids: ['oat'], modifier_names: ['Oat'] },
+  {
+    menu_item_id: 'latte',
+    name: 'Latte',
+    times_ordered: 4,
+    modifier_option_ids: ['large', 'oat'],
+    modifier_names: ['Large', 'Oat'],
+  },
   { menu_item_id: 'sold-out', name: 'Mocha', times_ordered: 2, modifier_option_ids: [], modifier_names: [] },
 ]
 
@@ -71,7 +80,9 @@ describe('YourUsual', () => {
     expect(screen.getByText('1 item is no longer available')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Order again' })).toBeEnabled()
     expect(screen.getByRole('heading', { name: 'Recent' })).toBeInTheDocument()
+    expect(screen.getByText('Large · Oat')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cookie' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Mocha/ })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Your usuals' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add Latte' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add Mocha' })).not.toBeInTheDocument()
@@ -88,14 +99,14 @@ describe('YourUsual', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cookie' }))
     expect(onReorder).toHaveBeenLastCalledWith(
       [expect.objectContaining({ itemId: 'cookie', modifierIds: [] })],
-      null,
+      '1 item is no longer available',
     )
   })
 
   it('adds one usual item with its usual options', () => {
     const { onAddUsual } = renderUsual()
     fireEvent.click(screen.getByRole('button', { name: 'Add Latte' }))
-    expect(onAddUsual).toHaveBeenCalledWith({ itemId: 'latte', quantity: 1, modifierIds: ['oat'] })
+    expect(onAddUsual).toHaveBeenCalledWith({ itemId: 'latte', quantity: 1, modifierIds: ['large', 'oat'] })
   })
 
   it('renders nothing when this shop has no past orders', () => {

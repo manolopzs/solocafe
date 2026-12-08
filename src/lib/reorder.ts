@@ -34,10 +34,15 @@ export function reorderableOrder(
   const kept = (order.items ?? []).filter((line) => {
     const item = items.get(line.item_id)
     if (!item || !item.is_active || item.is_86ed) return false
-    return (line.modifiers ?? []).every((modifier) => options.get(modifier.option_id)?.is_active === true)
+    return (line.modifiers ?? []).every((modifier) => optionStillSold(options.get(modifier.option_id)))
   })
   if (kept.length === 0) return null
   return { ...order, items: kept }
+}
+
+/** The public menu omits is_active when an option is still sold. Only an explicit false removes it. */
+function optionStillSold(option: ModifierOption | undefined) {
+  return option != null && option.is_active !== false
 }
 
 function availableItem(items: Map<string, MenuItem>, itemId: string) {
@@ -71,7 +76,7 @@ export function bagLinesFromOrder(
     const modifierIds: string[] = []
     for (const modifier of line.modifiers ?? []) {
       const option = options.get(modifier.option_id)
-      if (option?.is_active !== true) {
+      if (!optionStillSold(option)) {
         skippedOptions += 1
         continue
       }
@@ -91,12 +96,10 @@ export function bagLinesFromOrder(
 }
 
 export function reorderSkipMessage(skippedItems: number, skippedOptions: number): string | null {
-  const parts: string[] = []
-  if (skippedItems === 1) parts.push('1 item is no longer available')
-  else if (skippedItems > 1) parts.push(`${skippedItems} items are no longer available`)
-  if (skippedOptions === 1) parts.push('1 option is no longer available')
-  else if (skippedOptions > 1) parts.push(`${skippedOptions} options are no longer available`)
-  return parts.length > 0 ? parts.join('. ') : null
+  if (skippedOptions > 0) return 'Some options changed'
+  if (skippedItems === 1) return '1 item is no longer available'
+  if (skippedItems > 1) return `${skippedItems} items are no longer available`
+  return null
 }
 
 export interface UsualBagLine {
@@ -114,6 +117,6 @@ export function usualBagLine(
   const item = availableItem(items, usual.menu_item_id)
   if (!item) return null
   const options = new Map(menu.modifierOptions.map((option) => [option.id, option]))
-  const modifierIds = usual.modifier_option_ids.filter((id) => options.get(id)?.is_active === true)
+  const modifierIds = usual.modifier_option_ids.filter((id) => optionStillSold(options.get(id)))
   return { itemId: item.id, quantity: 1, modifierIds }
 }
