@@ -41,7 +41,7 @@ export function reorderableOrder(
 }
 
 /** The public menu omits is_active when an option is still sold. Only an explicit false removes it. */
-function optionStillSold(option: ModifierOption | undefined) {
+function optionStillSold(option: ModifierOption | undefined): option is ModifierOption {
   return option != null && option.is_active !== false
 }
 
