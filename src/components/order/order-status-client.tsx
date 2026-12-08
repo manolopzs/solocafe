@@ -141,7 +141,7 @@ export function OrderStatusClient({
   if (showsReadyScreen(order.status)) return <OrderReadyScreen order={order} menuHref={menuHref} />
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="order-stage min-h-screen">
       <div className="pb-tabs phone-col px-5 pt-1">
         <Link href={menuHref} className="-ml-1 inline-flex min-h-12 items-center gap-2 px-1 text-body-sm font-medium text-foreground">
           <PhosphorIcon name="arrow-left" className="h-[18px] w-[18px]" />
@@ -177,8 +177,8 @@ export function OrderStatusClient({
         )}
 
         {order.status !== 'cancelled' && (
-          <section className="mt-5 rounded-code bg-sky-tint p-6" data-testid="pickup-code-card">
-            <p className="text-eyebrow text-muted-foreground">PICKUP CODE</p>
+          <section className="glass mt-5 rounded-code p-6 text-glass-text" data-testid="pickup-code-card">
+            <p className="text-eyebrow text-glass-text-secondary">PICKUP CODE</p>
             <p
               className="mt-2 text-[64px] font-semibold leading-[64px] tabular-nums text-foreground"
               data-testid="pickup-code"
@@ -191,12 +191,12 @@ export function OrderStatusClient({
 
         {trackerStep && (
           <section
-            className="mt-3 rounded-card border border-border bg-surface-elevated p-5"
+            className="glass mt-3 rounded-card p-5 text-glass-text"
             data-testid="order-status-card"
           >
-            <p className="text-h3 text-foreground">{statusLabels[trackerStep]}</p>
+            <p className="text-h3">{statusLabels[trackerStep]}</p>
             {windowLabel && (
-              <p className="mt-1 text-[15px] leading-5 text-muted-foreground">{windowLabel}</p>
+              <p className="mt-1 text-[15px] leading-5 text-glass-text-secondary">{windowLabel}</p>
             )}
             <StatusBar step={trackerStep} />
           </section>

@@ -39,8 +39,8 @@ export function BottomNav() {
   }
 
   return (
-    <nav className="customer-bottom-nav fixed bottom-0 left-0 right-0 z-30 border-t border-foreground/10 bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-[16px] [-webkit-backdrop-filter:blur(16px)]">
-      <div className="phone-col flex h-14 items-stretch">
+    <nav className="customer-bottom-nav pointer-events-none fixed inset-x-0 z-30 flex justify-center px-5 bottom-[calc(var(--tabbar-float)+var(--safe-bottom))]">
+      <div className="glass phone-col pointer-events-auto flex h-14 items-stretch rounded-glass-bar">
         {navItems.map((item) => {
           const active = isActive(item.key, item.href)
           return (
@@ -50,7 +50,7 @@ export function BottomNav() {
               onClick={() => vibrate(10)}
               className={[
                 'flex flex-1 flex-col items-center justify-center gap-1 text-tab transition-transform duration-100 ease-out active:scale-[0.92] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                active ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground',
+                active ? 'font-semibold text-glass-text' : 'font-medium text-glass-text-secondary',
               ].join(' ')}
               aria-current={active ? 'page' : undefined}
             >

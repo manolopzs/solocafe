@@ -1,7 +1,7 @@
 'use client'
 
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type UIEvent } from 'react'
 
 export interface SheetProps {
   open: boolean
@@ -20,6 +20,12 @@ export function Sheet({ open, onClose, title, children, footer, position = 'bott
   const [visible, setVisible] = useState(open)
   const sheetRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ startY: number; currentY: number; dragging: boolean } | null>(null)
+  const [bodyScrolled, setBodyScrolled] = useState(false)
+  const [scrollSession, setScrollSession] = useState(open)
+  if (open !== scrollSession) {
+    setScrollSession(open)
+    setBodyScrolled(false)
+  }
 
   useEffect(() => {
     // Orchestrate mount/unmount so the sheet can animate in and out.
@@ -46,6 +52,11 @@ export function Sheet({ open, onClose, title, children, footer, position = 'bott
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, onClose])
+
+  function handleBodyScroll(event: UIEvent<HTMLDivElement>) {
+    const scrolled = event.currentTarget.scrollTop > 0
+    setBodyScrolled((current) => (current === scrolled ? current : scrolled))
+  }
 
   function handlePointerDown(e: PointerEvent) {
     if (position !== 'bottom') return
@@ -80,6 +91,7 @@ export function Sheet({ open, onClose, title, children, footer, position = 'bott
   return (
     <div
       className="fixed inset-0 z-50"
+      data-hide-bottom-nav
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -88,14 +100,14 @@ export function Sheet({ open, onClose, title, children, footer, position = 'bott
     >
       <div
         className={[
-          'absolute inset-0 bg-foreground/40 backdrop-blur-sm transition-opacity duration-200',
+          'absolute inset-0 bg-[rgb(36_29_26/0.42)] transition-opacity duration-200',
           visible ? 'opacity-100' : 'opacity-0',
         ].join(' ')}
       />
       <div
         ref={sheetRef}
         className={[
-          'absolute bg-surface-elevated shadow-2xl transition-all duration-300 ease-out-soft motion-reduce:transition-opacity motion-reduce:duration-150',
+          'absolute bg-surface-elevated shadow-2xl transition-[transform,opacity] duration-300 ease-out-soft motion-reduce:transition-opacity motion-reduce:duration-150',
           isBottom
             ? 'bottom-0 left-0 right-0 top-auto flex max-h-[92vh] flex-col overflow-hidden rounded-t-3xl'
             : isRight
@@ -139,11 +151,15 @@ export function Sheet({ open, onClose, title, children, footer, position = 'bott
             </button>
           </div>
         )}
-        <div className={[
-          'overflow-y-auto',
-          isBottom ? 'min-h-0 flex-1' : 'h-[calc(100%-4rem)]',
-          bare ? '' : isBottom ? 'px-5 pb-6 pt-4' : 'p-6',
-        ].join(' ')}>{children}</div>
+        <div
+          className={[
+            'sheet-body overflow-y-auto',
+            isBottom ? 'min-h-0 flex-1' : 'h-[calc(100%-4rem)]',
+            bare ? '' : isBottom ? 'px-5 pb-6 pt-4' : 'p-6',
+          ].join(' ')}
+          data-scrolled={bodyScrolled ? 'true' : 'false'}
+          onScroll={handleBodyScroll}
+        >{children}</div>
         {footer && (
           <div className="shrink-0 bg-inherit px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
             {footer}

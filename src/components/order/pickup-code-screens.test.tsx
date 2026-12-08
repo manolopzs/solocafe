@@ -127,8 +127,8 @@ describe('pickup instructions on the order screen', () => {
     expect(segments[0].firstElementChild).toHaveClass('bg-sky', 'status-fill')
     expect(segments[1]).toHaveAttribute('data-state', 'next')
     expect(segments[2]).toHaveAttribute('data-state', 'next')
-    expect(screen.getByTestId('pickup-code-card')).toHaveClass('bg-sky-tint', 'rounded-code')
-    expect(screen.getByTestId('order-status-card')).toHaveClass('rounded-card', 'border-border', 'bg-surface-elevated')
+    expect(screen.getByTestId('pickup-code-card')).toHaveClass('glass', 'rounded-code')
+    expect(screen.getByTestId('order-status-card')).toHaveClass('glass', 'rounded-card')
   })
 
   it('advances the bar when the order is preparing', () => {

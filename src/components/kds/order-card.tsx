@@ -113,17 +113,16 @@ export function OrderCard({
     <article
       data-testid="kds-order-card"
       aria-label={`Pedido ${pickupCode(order.id)} de ${order.customer_name || 'cliente'}`}
-      className={[
-        'flex min-w-0 flex-col rounded-[24px] border bg-surface-elevated shadow-card',
-        isReady ? 'border-success/40' : 'border-border',
-      ].join(' ')}
+      className="flex min-w-0 flex-col overflow-hidden rounded-glass-panel"
+      data-state={isReady ? 'ready' : undefined}
     >
+      <div className="kds-card-head glass rounded-t-glass-panel">
       <div className="flex items-start justify-between gap-3 px-5 pt-5">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">Código</p>
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-glass-text-secondary">Código</p>
           <p
             data-testid="kds-pickup-code"
-            className="font-sans text-[3.25rem] font-semibold leading-none tracking-[0.06em] text-foreground tabular-nums md:text-6xl"
+            className="font-sans text-[3.25rem] font-semibold leading-none tracking-[0.06em] text-glass-text tabular-nums md:text-6xl"
           >
             {pickupCode(order.id)}
           </p>
@@ -136,12 +135,12 @@ export function OrderCard({
             <Icon name="clock" className="h-4 w-4" />
             {formatElapsed(order.created_at, now)}
           </span>
-          <span className="text-sm text-muted-foreground">Pedido {orderedAt(order.created_at, order.shop?.timezone)}</span>
+          <span className="text-sm text-glass-text-secondary">Pedido {orderedAt(order.created_at, order.shop?.timezone)}</span>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 px-5 pt-3">
-        <p className="min-w-0 truncate text-2xl font-semibold text-foreground">{order.customer_name || 'Cliente'}</p>
+      <div className="flex flex-wrap items-center gap-2 px-5 pb-4 pt-3">
+        <p className="min-w-0 truncate text-2xl font-semibold text-glass-text">{order.customer_name || 'Cliente'}</p>
         {payAtCounter ? (
           <span
             data-testid="kds-payment-badge"
@@ -160,7 +159,9 @@ export function OrderCard({
           </span>
         ) : null}
       </div>
+      </div>
 
+      <div className="bg-surface-elevated">
       <ul className="mx-5 mt-4 divide-y divide-border border-y border-border">
         {items.map((item) => (
           <li key={item.id} className="flex gap-3 py-3">
@@ -168,9 +169,9 @@ export function OrderCard({
               {item.quantity}×
             </span>
             <div className="min-w-0">
-              <p className="text-xl font-semibold leading-tight text-foreground">{item.item_name_snapshot}</p>
+              <p className="text-xl font-semibold leading-tight text-glass-text">{item.item_name_snapshot}</p>
               {item.modifiers && item.modifiers.length > 0 && (
-                <p className="mt-0.5 text-lg leading-snug text-foreground/75">
+                <p className="mt-0.5 text-lg leading-snug text-glass-text-secondary">
                   {item.modifiers.map((m) => m.option_name_snapshot).join(' · ')}
                 </p>
               )}
@@ -187,8 +188,8 @@ export function OrderCard({
       )}
 
       <div className="flex items-baseline justify-between px-5 pt-3">
-        <span className="text-base text-muted-foreground">Total</span>
-        <span className="text-xl font-semibold tabular-nums text-foreground">{money(order.total_cents)}</span>
+        <span className="text-base text-glass-text-secondary">Total</span>
+        <span className="text-xl font-semibold tabular-nums text-glass-text">{money(order.total_cents)}</span>
       </div>
 
       <div className="mt-auto flex flex-col gap-2 px-5 pb-5 pt-4">
@@ -219,7 +220,7 @@ export function OrderCard({
           ) : (
             <button
               type="button"
-              className="min-h-11 self-center px-4 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-danger hover:underline touch-manipulation"
+              className="min-h-11 self-center px-4 text-sm font-medium text-glass-text-secondary underline-offset-4 hover:text-danger hover:underline touch-manipulation"
               disabled={isPending}
               onClick={() => setConfirmCancel(true)}
             >
@@ -227,6 +228,7 @@ export function OrderCard({
             </button>
           ))}
         {error && <p role="alert" className="text-center text-sm font-semibold text-danger">{error}</p>}
+      </div>
       </div>
     </article>
   )
