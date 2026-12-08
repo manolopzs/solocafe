@@ -17,8 +17,8 @@ export function FinalCTA() {
         />
       </div>
       <div className="relative mx-auto max-w-[880px]">
-        <div className="glass relative flex flex-col items-center rounded-[var(--glass-radius-sheet)] px-6 py-8 text-center text-[color:var(--glass-text)] lg:px-16 lg:py-20">
-          <h2 className="landing-display text-[40px] font-medium leading-[44px] text-[color:var(--glass-text)] lg:text-[56px] lg:leading-[60px]">
+        <div className="landing-glass relative flex flex-col items-center rounded-[var(--landing-glass-radius-sheet)] px-6 py-8 text-center text-[color:var(--landing-glass-text)] lg:px-16 lg:py-20">
+          <h2 className="landing-display text-[40px] font-medium leading-[44px] text-[color:var(--landing-glass-text)] lg:text-[56px] lg:leading-[60px]">
             Open your café for free.
           </h2>
           <p className="mx-auto mt-4 max-w-[36rem] text-[17px] leading-[26px] text-[#c0bab6] lg:text-[20px] lg:leading-[30px]">

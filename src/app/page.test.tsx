@@ -22,7 +22,7 @@ describe.each([390, 1440])('landing at %ipx', (width) => {
     expect(screen.getByText('Get notified when the app launches.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Join waitlist' })).toBeInTheDocument()
 
-    const glass = main!.querySelectorAll('.glass')
+    const glass = main!.querySelectorAll('.landing-glass')
     expect(glass).toHaveLength(2)
     expect(main!.querySelectorAll('[class*="backdrop-blur"]')).toHaveLength(0)
 

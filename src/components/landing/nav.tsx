@@ -11,7 +11,7 @@ export function FloatingNav() {
     <div className="fixed inset-x-0 top-3 z-50 px-3">
       <nav
         aria-label="Main"
-        className="glass relative mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-3 rounded-[var(--glass-radius-bar)] px-3 text-[color:var(--glass-text)] lg:h-16 lg:px-5"
+        className="landing-glass relative mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-3 rounded-[var(--landing-glass-radius-bar)] px-3 text-[color:var(--landing-glass-text)] lg:h-16 lg:px-5"
       >
         <Link href="/" className="inline-flex min-h-11 shrink-0 items-center" aria-label="Solo Café, home">
           <LandingWordmark />
