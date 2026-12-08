@@ -33,11 +33,13 @@ export function YourUsual({
   const menu = { items, modifierOptions }
   const card = latestOrder ? bagLinesFromOrder(latestOrder, shopId, menu) : null
   const skipMessage = card ? reorderSkipMessage(card.skippedItems, card.skippedOptions) : null
+  const showCard = Boolean(latestOrder && card && card.lines.length > 0)
+  const visibleRecent = recentOrders.filter((order) => bagLinesFromOrder(order, shopId, menu).lines.length > 0)
   const visibleUsuals = usuals.flatMap((usual) => {
     const line = usualBagLine(usual, menu)
     return line ? [{ usual, line }] : []
   })
-  if (!latestOrder && recentOrders.length === 0 && visibleUsuals.length === 0) return null
+  if (!showCard && visibleRecent.length === 0 && visibleUsuals.length === 0) return null
 
   const reorder = (order: Order) => {
     const bag = bagLinesFromOrder(order, shopId, menu)
@@ -46,7 +48,7 @@ export function YourUsual({
 
   return (
     <section className="phone-col px-5 pt-5" aria-label="Your usual" data-testid="your-usual">
-      {latestOrder && card && (
+      {showCard && latestOrder && card && (
         <article className="glass glass-flat rounded-glass-panel p-4 text-glass-text">
           <p className="text-caption text-glass-text-secondary">Your usual</p>
           {card.lines.length > 0 && (
@@ -80,11 +82,11 @@ export function YourUsual({
         </article>
       )}
 
-      {recentOrders.length > 0 && (
+      {visibleRecent.length > 0 && (
         <div className="pt-4">
           <h2 className="text-sm font-medium text-glass-text-secondary">Recent</h2>
           <div className="mt-2 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-            {recentOrders.map((order) => (
+            {visibleRecent.map((order) => (
               <button
                 key={order.id}
                 type="button"

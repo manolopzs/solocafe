@@ -53,6 +53,7 @@ export function OrderPageClient({
   favoriteIds: initialFavoriteIds = [],
   yourUsual = null,
   livePreview = true,
+  pollMenu = true,
   cartOpen = false,
   autoPlace = false,
   onCreateOrder,
@@ -71,6 +72,7 @@ export function OrderPageClient({
   usualOrder?: UsualOrder | null
   yourUsual?: YourUsualHistory | null
   livePreview?: boolean
+  pollMenu?: boolean
   cartOpen?: boolean
   autoPlace?: boolean
   onCreateOrder?: (input: {
@@ -85,6 +87,7 @@ export function OrderPageClient({
 }) {
   const [items, setItems] = useState<MenuItem[]>(initialItems)
   const [menuOrdering, setMenuOrdering] = useState<ShopOrdering | undefined>(undefined)
+  const [quotedMinutes, setQuotedMinutes] = useState(shop.prep_time_buffer_minutes ?? 0)
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set(initialFavoriteIds))
   const reorderLines = useMemo(() => (reorderOrder ? linesFromOrder(reorderOrder) : null), [reorderOrder])
   const cart = useShopCart(shop.id, reorderLines)
@@ -112,22 +115,32 @@ export function OrderPageClient({
   const liveOrdering = preview?.ordering ?? ordering
 
   useEffect(() => {
+    if (!pollMenu) return
+
+    let cancelled = false
     const refreshMenu = async () => {
       try {
-        const data = await api.get<FullMenu & { shop?: { ordering?: ShopOrdering } }>(
-          `/public/shops/${shop.id}/menu`,
-          false
-        )
+        const data = await api.get<
+          FullMenu & { shop?: { ordering?: ShopOrdering; prep_time_buffer_minutes?: number } }
+        >(`/public/shops/${shop.id}/menu`, false)
+        if (cancelled) return
         setItems(data.items)
         if (data.shop?.ordering) setMenuOrdering(data.shop.ordering)
+        if (typeof data.shop?.prep_time_buffer_minutes === 'number') {
+          setQuotedMinutes(data.shop.prep_time_buffer_minutes)
+        }
       } catch {
         // The next poll can recover.
       }
     }
 
+    void refreshMenu()
     const interval = setInterval(() => void refreshMenu(), 15000)
-    return () => clearInterval(interval)
-  }, [shop.id])
+    return () => {
+      cancelled = true
+      clearInterval(interval)
+    }
+  }, [shop.id, pollMenu])
 
   useEffect(() => {
     const onScroll = () => {
@@ -188,23 +201,29 @@ export function OrderPageClient({
     return sum + unit * line.quantity
   }, 0)
   const totalCents = livePreview && preview ? preview.total_cents : catalogTotal
-  const blockedReason = !livePreview
-    ? null
-    : itemCount === 0
-      ? 'empty'
-      : previewLoading && !preview
-        ? 'checking'
-        : previewError
-          ? 'error'
-          : preview?.checkout_blocked_reason ?? null
+  const ordersPaused = liveOrdering?.status === 'not_accepting'
+  const quotedPrepMinutes = !ordersPaused && quotedMinutes > 0 ? quotedMinutes : undefined
+  const previewEta = livePreview && pickupType === 'asap' ? preview?.estimated_ready_minutes : undefined
+  const shownPrepMinutes = ordersPaused ? undefined : (quotedPrepMinutes ?? previewEta)
+  const blockedReason = ordersPaused
+    ? 'not_accepting'
+    : !livePreview
+      ? null
+      : itemCount === 0
+        ? 'empty'
+        : previewLoading && !preview
+          ? 'checking'
+          : previewError
+            ? 'error'
+            : preview?.checkout_blocked_reason ?? null
   const itemsByCategory = useMemo(() => {
     const map = new Map<string, MenuItem[]>()
     for (const category of categories) {
-      map.set(category.id, items.filter((item) => item.category_id === category.id && item.is_active && !item.is_86ed))
+      map.set(category.id, items.filter((item) => item.category_id === category.id && item.is_active))
     }
     map.set(
       'uncategorized',
-      items.filter((item) => !item.category_id && item.is_active && !item.is_86ed)
+      items.filter((item) => !item.category_id && item.is_active)
     )
     return map
   }, [categories, items])
@@ -257,6 +276,7 @@ export function OrderPageClient({
   }
 
   const addToCart = (item: MenuItem, quantity: number, modifierIds: string[]) => {
+    if (item.is_86ed) return
     vibrate(10)
     cart.add(item.id, quantity, modifierIds)
     setBagPulse((n) => n + 1)
@@ -264,6 +284,7 @@ export function OrderPageClient({
   }
 
   const quickAdd = (item: MenuItem) => {
+    if (item.is_86ed) return
     vibrate(10)
     cart.add(item.id, 1, [])
     setBagPulse((n) => n + 1)
@@ -352,7 +373,9 @@ export function OrderPageClient({
           requiresChoice={itemHasRequiredChoice(item.id, itemModifierLinks, modifierGroups)}
           isFavorite={favoriteIds.has(item.id)}
           showFavorite={customer !== null}
-          onClick={() => setActiveItem(item)}
+          onClick={() => {
+            if (!item.is_86ed) setActiveItem(item)
+          }}
           onQuickAdd={() => quickAdd(item)}
           quantity={plainQuantities.get(item.id) ?? 0}
           onDecrement={() => quickRemove(item)}
@@ -416,6 +439,12 @@ export function OrderPageClient({
       <div className="mt-3">
         <ShopStatusBanner ordering={liveOrdering} hours={shop.operating_hours} />
       </div>
+
+      {quotedPrepMinutes !== undefined && (
+        <p className="phone-col px-5 pt-3 text-sm font-semibold text-foreground" data-testid="menu-prep-time">
+          Ready in about {quotedPrepMinutes} min
+        </p>
+      )}
 
       {yourUsual && (
         <YourUsual
@@ -518,7 +547,8 @@ export function OrderPageClient({
         customer={customer}
         lines={viewLines}
         total={formatPrice(totalCents)}
-        etaMinutes={livePreview && pickupType === 'asap' ? preview?.estimated_ready_minutes : undefined}
+        etaMinutes={shownPrepMinutes}
+        prepMinutes={quotedPrepMinutes}
         blockedReason={blockedReason}
         previewError={previewError}
         onRefreshPreview={refreshPreview}
@@ -536,7 +566,7 @@ export function OrderPageClient({
         <BagBar
           count={itemCount}
           total={formatPrice(totalCents)}
-          etaMinutes={livePreview && pickupType === 'asap' ? preview?.estimated_ready_minutes : undefined}
+          etaMinutes={shownPrepMinutes}
           onOpen={() => setSheetOpen(true)}
           pulseKey={bagPulse}
         />

@@ -66,6 +66,17 @@ describe('ShopStatusBanner', () => {
     expect(screen.queryByText(/07:00/)).not.toBeInTheDocument()
   })
 
+  it('shows a clear banner when the shop is not taking orders', () => {
+    render(
+      <ShopStatusBanner
+        ordering={ordering({ status: 'not_accepting', accepting_pickup: false, asap_available: false })}
+        hours={defaultHours}
+      />
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('Not taking orders right now')
+    expect(screen.queryByText('Hours')).not.toBeInTheDocument()
+  })
+
   it('explains a real block without showing default hours', () => {
     render(
       <ShopStatusBanner

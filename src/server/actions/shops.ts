@@ -82,6 +82,18 @@ export async function updateShopSettings(shopId: string, input: ShopSettingsInpu
   revalidatePath(`/dashboard/${shopId}`)
 }
 
+export async function updateShopControls(
+  shopId: string,
+  slug: string,
+  input: { accepting_pickup?: boolean; prep_time_buffer_minutes?: number },
+) {
+  await apiPatch(`/shops/${shopId}`, { shop: input })
+
+  revalidatePath(`/dashboard/${shopId}`)
+  revalidatePath(`/dashboard/${shopId}/settings`)
+  revalidatePath(`/${slug}`)
+}
+
 export async function createShop(input: OnboardingInput) {
   const shop: {
     name: string

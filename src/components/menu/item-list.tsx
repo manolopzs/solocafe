@@ -36,6 +36,8 @@ export function ItemList({
 }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null)
+  const [soldOut, setSoldOut] = useState<Record<string, boolean>>({})
+  const [pendingId, setPendingId] = useState<string | null>(null)
 
   const handleOpenCreate = () => {
     setEditingItem(null)
@@ -79,10 +81,19 @@ export function ItemList({
           {items.map((item) => (
             <li key={item.id}>
               <ItemRow
-                item={item}
+                item={{ ...item, is_86ed: soldOut[item.id] ?? item.is_86ed }}
                 currency={currency}
+                pending={pendingId === item.id}
                 onEdit={() => handleOpenEdit(item)}
-                onToggle86={() => toggleItem86(shopId, item.id, !item.is_86ed)}
+                onToggle86={() => {
+                  const current = soldOut[item.id] ?? item.is_86ed
+                  const next = !current
+                  setSoldOut((prev) => ({ ...prev, [item.id]: next }))
+                  setPendingId(item.id)
+                  void toggleItem86(shopId, item.id, next)
+                    .catch(() => setSoldOut((prev) => ({ ...prev, [item.id]: current })))
+                    .finally(() => setPendingId((id) => (id === item.id ? null : id)))
+                }}
                 onDelete={() => {
                   if (confirm('Eliminar producto?')) deleteItem(shopId, item.id)
                 }}
@@ -312,12 +323,14 @@ function ModifierLinkSection({
 function ItemRow({
   item,
   currency,
+  pending = false,
   onEdit,
   onToggle86,
   onDelete,
 }: {
   item: MenuItem
   currency: string
+  pending?: boolean
   onEdit: () => void
   onToggle86: () => void
   onDelete: () => void
@@ -334,19 +347,38 @@ function ItemRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="truncate font-medium text-foreground">{item.name}</p>
+            <p className={['truncate font-medium', item.is_86ed ? 'text-muted-foreground' : 'text-foreground'].join(' ')}>
+              {item.name}
+            </p>
             <p className="text-sm font-medium text-accent">
               {formatMoney(item.price_cents, currency)}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <Button
-              variant={item.is_86ed ? 'destructive' : 'outline'}
-              size="sm"
+            <button
+              type="button"
+              role="switch"
+              aria-checked={item.is_86ed}
+              aria-label={`Sold out, ${item.name}`}
+              disabled={pending}
               onClick={onToggle86}
+              className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full pr-1 touch-manipulation disabled:opacity-60"
             >
-              {item.is_86ed ? 'Agotado' : 'Activo'}
-            </Button>
+              <span className="whitespace-nowrap text-sm font-medium text-foreground">Sold out</span>
+              <span
+                className={[
+                  'relative h-6 w-11 rounded-full transition-colors',
+                  item.is_86ed ? 'bg-foreground' : 'bg-border',
+                ].join(' ')}
+              >
+                <span
+                  className={[
+                    'absolute top-0.5 h-5 w-5 rounded-full bg-background shadow-sm transition-transform',
+                    item.is_86ed ? 'translate-x-5' : 'translate-x-0.5',
+                  ].join(' ')}
+                />
+              </span>
+            </button>
             <Button variant="ghost" size="icon" onClick={onEdit} aria-label="Editar">
               <Icon name="edit" className="h-4 w-4" />
             </Button>

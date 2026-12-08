@@ -36,6 +36,27 @@ function CardWithBag({ shopId }: { shopId: string }) {
 
 beforeEach(() => window.localStorage.clear())
 
+test('a sold-out item is greyed, labeled, and cannot be added', () => {
+  const onClick = jest.fn()
+  const onQuickAdd = jest.fn()
+  card({
+    item: { ...item, name: 'Butter croissant', is_86ed: true },
+    onClick,
+    onQuickAdd,
+    onDecrement: () => {},
+  })
+
+  const row = screen.getByTestId('menu-text-row')
+  expect(row).toHaveAttribute('data-sold-out', 'true')
+  expect(screen.getByRole('heading', { name: 'Butter croissant' })).toHaveClass('text-muted-foreground')
+  expect(screen.getByText('Sold out')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Butter croissant' })).toBeDisabled()
+  expect(screen.queryByRole('button', { name: 'Add Butter croissant' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Butter croissant' }))
+  expect(onClick).not.toHaveBeenCalled()
+  expect(onQuickAdd).not.toHaveBeenCalled()
+})
+
 test('shows the + disc until the item is in the bag', () => {
   card({ onQuickAdd: () => {}, onDecrement: () => {} })
   expect(screen.getByRole('button', { name: 'Add Café con leche' })).toBeInTheDocument()

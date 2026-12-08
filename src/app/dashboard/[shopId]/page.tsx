@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Icon } from '@/components/ui/icon'
 import { CopyButton } from '@/components/ui/copy-button'
 import { OnboardingChecklist } from '@/components/dashboard/onboarding-checklist'
+import { OwnerControls } from '@/components/dashboard/owner-controls'
 import { formatMoney } from '@/lib/ordering'
 import type { OrderStatus, ShopOnboarding } from '@/types'
 
@@ -88,6 +89,13 @@ export default async function ShopDashboardPage({
             : 'Tu cafetería sigue en borrador. Completa los pasos y publícala.'}
         </p>
       </div>
+
+      <OwnerControls
+        shopId={shopId}
+        slug={shop.slug}
+        acceptingPickup={shop.accepting_pickup !== false}
+        prepMinutes={shop.prep_time_buffer_minutes}
+      />
 
       {!live && onboarding && <OnboardingChecklist shopId={shopId} onboarding={onboarding} />}
 

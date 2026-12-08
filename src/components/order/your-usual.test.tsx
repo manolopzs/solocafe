@@ -109,6 +109,55 @@ describe('YourUsual', () => {
     expect(onAddUsual).toHaveBeenCalledWith({ itemId: 'latte', quantity: 1, modifierIds: ['large', 'oat'] })
   })
 
+  it('hides the usual card and its recent chip when every item is gone', () => {
+    const gone = {
+      ...latest,
+      items: [{ item_id: 'sold-out', quantity: 1, item_name_snapshot: 'Mocha', modifiers: [] }],
+    } as unknown as Order
+    render(
+      <YourUsual
+        shopId="shop-1"
+        currency="EUR"
+        locale="en-IE"
+        latestOrder={gone}
+        recentOrders={[gone, recent]}
+        usuals={[]}
+        items={menuItems}
+        modifierOptions={modifierOptions}
+        onReorder={jest.fn()}
+        onAddUsual={jest.fn()}
+      />,
+    )
+
+    expect(screen.queryByText('Your usual')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Order again' })).not.toBeInTheDocument()
+    expect(screen.queryByText(formatMoney(450, 'EUR', 'en-IE'))).not.toBeInTheDocument()
+    expect(screen.queryByText('Previous order')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cookie' })).toBeInTheDocument()
+  })
+
+  it('renders nothing when the only past order is sold out', () => {
+    const gone = {
+      ...latest,
+      items: [{ item_id: 'sold-out', quantity: 1, item_name_snapshot: 'Mocha', modifiers: [] }],
+    } as unknown as Order
+    const { container } = render(
+      <YourUsual
+        shopId="shop-1"
+        currency="EUR"
+        locale="en-IE"
+        latestOrder={gone}
+        recentOrders={[gone]}
+        usuals={[]}
+        items={menuItems}
+        modifierOptions={modifierOptions}
+        onReorder={jest.fn()}
+        onAddUsual={jest.fn()}
+      />,
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
+
   it('renders nothing when this shop has no past orders', () => {
     const { container } = render(
       <YourUsual

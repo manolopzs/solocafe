@@ -21,7 +21,7 @@ export function checkoutBlockedCopy(reason: string | null | undefined) {
     case 'shop_closed':
       return 'The coffee shop is closed right now.'
     case 'not_accepting':
-      return "We're not taking pickup orders right now."
+      return 'Not taking orders right now'
     case 'item_unavailable':
       return 'Something in your order is no longer available.'
     case 'modifier_unavailable':
@@ -39,7 +39,7 @@ export function checkoutBlockedCopy(reason: string | null | undefined) {
 
 export function orderErrorCopy(message: string) {
   if (message.includes('shop_closed')) return 'The coffee shop is closed right now.'
-  if (message.includes('not_accepting')) return "We're not taking pickup orders right now."
+  if (message.includes('not_accepting')) return 'Not taking orders right now'
   if (message.includes('item_unavailable') || message.includes('sold_out')) {
     return 'A product is no longer available.'
   }

@@ -86,6 +86,26 @@ test('checking the preview shows the loading button without a danger notice', ()
   expect(screen.queryByText('Checking your order.')).not.toBeInTheDocument()
 })
 
+test('shows the owner prep time before place order', () => {
+  renderCheckout({ prepMinutes: 15 })
+
+  expect(screen.getByText('Ready in about 15 min')).toBeInTheDocument()
+})
+
+test('place order is disabled while the shop is paused', () => {
+  renderCheckout({
+    customer: {} as Customer,
+    blockedReason: 'not_accepting',
+    shop: {
+      ...shop,
+      ordering: { asap_available: false, accepting_pickup: false, status: 'not_accepting' },
+    } as Shop,
+  })
+
+  expect(screen.getByRole('button', { name: 'Place order · 2,00 €' })).toBeDisabled()
+  expect(screen.getByText('Not taking orders right now')).toBeInTheDocument()
+})
+
 test('a real blocked reason still shows its danger notice', () => {
   renderCheckout({ blockedReason: 'shop_closed' })
 
