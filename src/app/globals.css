@@ -1045,3 +1045,60 @@ body:has([data-hide-bottom-nav]) .customer-bottom-nav {
     animation: none;
   }
 }
+
+/* Landing type and the one load-time motion. Glass tokens below stay a shared block. */
+.landing-display {
+  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+@keyframes landing-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.landing-fade-up {
+  animation: landing-fade-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-fade-up {
+    animation: none;
+  }
+}
+
+.landing-page :where(a, button, summary, [role="button"]):focus-visible {
+  outline-color: #bcd5e3;
+}
+
+/* Landing glass only. Names stay off the app tokens so they cannot override them. */
+.landing-page{
+  --landing-glass-blur:20px; --landing-glass-saturate:160%;
+  --landing-glass-fill:rgb(36 29 26 / .72); --landing-glass-fill-dense:rgb(36 29 26 / .84);
+  --landing-glass-highlight:inset 0 1px 0 rgb(253 247 242 / .18);
+  --landing-glass-border:rgb(253 247 242 / .16); --landing-glass-edge:rgb(253 247 242 / .12);
+  --landing-glass-shadow:0 8px 28px -12px rgb(0 0 0 / .55);
+  --landing-glass-radius-bar:999px; --landing-glass-radius-panel:24px; --landing-glass-radius-sheet:28px;
+  --landing-glass-text:#fdf7f2; --landing-glass-text-secondary:#e4edf2;
+  --landing-glass-filter:blur(var(--landing-glass-blur)) saturate(var(--landing-glass-saturate));
+}
+.landing-glass{background:var(--landing-glass-fill);
+  -webkit-backdrop-filter:var(--landing-glass-filter);backdrop-filter:var(--landing-glass-filter);
+  box-shadow:var(--landing-glass-highlight),var(--landing-glass-shadow);
+  border:1px solid var(--landing-glass-border);outline:1px solid var(--landing-glass-edge);}
+@supports not ((backdrop-filter:blur(20px)) or (-webkit-backdrop-filter:blur(20px))){
+  .landing-page{--landing-glass-fill:rgb(36 29 26 / .96);--landing-glass-fill-dense:#241d1a;--landing-glass-blur:0px;--landing-glass-saturate:100%;}
+}
+@media (prefers-reduced-transparency:reduce){
+  .landing-page{--landing-glass-fill:rgb(36 29 26 / .96);--landing-glass-fill-dense:#241d1a;--landing-glass-blur:0px;--landing-glass-saturate:100%;}
+}
+@media (prefers-contrast:more){
+  .landing-page{--landing-glass-fill:#241d1a;--landing-glass-fill-dense:#241d1a;--landing-glass-blur:0px;--landing-glass-edge:rgb(253 247 242 / .4);--landing-glass-text-secondary:#fdf7f2;}
+}
