@@ -1,10 +1,10 @@
 /** @jest-environment jsdom */
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { OrderPageClient } from './order-page-client'
 import { useCartPreview } from './hooks/use-cart-preview'
 import { useShopCart } from './hooks/use-shop-cart'
-import type { CartPreview, Customer, Shop } from '@/types'
+import type { CartPreview, Customer, MenuItem, ModifierOption, Shop, YourUsual } from '@/types'
 
 jest.mock('next/link', () => ({
   __esModule: true,
@@ -50,11 +50,21 @@ function renderOrder({
   blockedReason = null,
   onCreateOrder = jest.fn(),
   lines = cart.lines,
+  yourUsual = null,
+  menuItems = [],
+  modifierOptions = [],
+  autoPlace = true,
+  cartOpen = true,
 }: {
   customer?: Customer | null
   blockedReason?: string | null
   onCreateOrder?: jest.Mock
   lines?: typeof cart.lines
+  yourUsual?: YourUsual | null
+  menuItems?: MenuItem[]
+  modifierOptions?: ModifierOption[]
+  autoPlace?: boolean
+  cartOpen?: boolean
 } = {}) {
   mockedUseShopCart.mockReturnValue({ ...cart, lines })
   mockedUseCartPreview.mockReturnValue({
@@ -69,17 +79,18 @@ function renderOrder({
     <OrderPageClient
       shop={shop}
       categories={[]}
-      items={[]}
+      items={menuItems}
       modifierGroups={[]}
-      modifierOptions={[]}
+      modifierOptions={modifierOptions}
       itemModifierLinks={[]}
       customer={currentCustomer}
       reorderOrder={null}
       reorderCount={0}
       favoriteIds={[]}
       recentOrders={[]}
-      cartOpen
-      autoPlace
+      yourUsual={yourUsual}
+      cartOpen={cartOpen}
+      autoPlace={autoPlace}
       onCreateOrder={onCreateOrder}
     />
   )
@@ -126,6 +137,39 @@ test('does not auto-place without a customer', () => {
 test('does not auto-place when checkout is blocked', () => {
   const { onCreateOrder } = renderOrder({ blockedReason: 'shop_closed' })
 
+  expect(onCreateOrder).not.toHaveBeenCalled()
+})
+
+test('Order again refills the bag and does not place the order', () => {
+  const { onCreateOrder } = renderOrder({
+    lines: [],
+    autoPlace: false,
+    cartOpen: false,
+    menuItems: [{ id: 'latte', name: 'Latte', is_active: true, is_86ed: false, price_cents: 450 } as MenuItem],
+    modifierOptions: [{ id: 'oat', name: 'Oat', is_active: true } as ModifierOption],
+    yourUsual: {
+      latest_order: {
+        id: 'o1',
+        shop_id: 'shop-1',
+        total_cents: 450,
+        currency: 'EUR',
+        items: [
+          {
+            item_id: 'latte',
+            quantity: 1,
+            item_name_snapshot: 'Latte',
+            modifiers: [{ option_id: 'oat', option_name_snapshot: 'Oat' }],
+          },
+        ],
+      },
+      recent_orders: [],
+      usuals: [],
+    } as unknown as YourUsual,
+  })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Order again' }))
+
+  expect(cart.replace).toHaveBeenCalledWith([{ itemId: 'latte', quantity: 1, modifierIds: ['oat'] }])
   expect(onCreateOrder).not.toHaveBeenCalled()
 })
 

@@ -1,5 +1,23 @@
 import type { MenuItem, ModifierOption, Order } from '@/types'
 
+export interface BagLine {
+  itemId: string
+  quantity: number
+  modifierIds: string[]
+  name: string
+  optionNames: string[]
+}
+
+export interface ReorderBag {
+  lines: BagLine[]
+  skippedItems: number
+  skippedOptions: number
+}
+
+function emptyBag(): ReorderBag {
+  return { lines: [], skippedItems: 0, skippedOptions: 0 }
+}
+
 /**
  * The part of a past order that can go back in the bag today: the same shop, items
  * still on the menu and not sold out, and modifier options that still exist.
@@ -20,4 +38,82 @@ export function reorderableOrder(
   })
   if (kept.length === 0) return null
   return { ...order, items: kept }
+}
+
+function availableItem(items: Map<string, MenuItem>, itemId: string) {
+  const item = items.get(itemId)
+  if (!item || !item.is_active || item.is_86ed) return null
+  return item
+}
+
+/**
+ * Bag lines for one tap of "Order again" or a recent order. Unavailable items
+ * are left out. Unavailable options are left off the line that stays.
+ */
+export function bagLinesFromOrder(
+  order: Order | null,
+  shopId: string,
+  menu: { items: MenuItem[]; modifierOptions: ModifierOption[] },
+): ReorderBag {
+  if (!order || order.shop_id !== shopId) return emptyBag()
+  const items = new Map(menu.items.map((item) => [item.id, item]))
+  const options = new Map(menu.modifierOptions.map((option) => [option.id, option]))
+  const lines: BagLine[] = []
+  let skippedItems = 0
+  let skippedOptions = 0
+
+  for (const line of order.items ?? []) {
+    if (!availableItem(items, line.item_id) || line.quantity < 1) {
+      skippedItems += 1
+      continue
+    }
+    const optionNames: string[] = []
+    const modifierIds: string[] = []
+    for (const modifier of line.modifiers ?? []) {
+      const option = options.get(modifier.option_id)
+      if (option?.is_active !== true) {
+        skippedOptions += 1
+        continue
+      }
+      modifierIds.push(modifier.option_id)
+      optionNames.push(modifier.option_name_snapshot || option.name)
+    }
+    lines.push({
+      itemId: line.item_id,
+      quantity: line.quantity,
+      modifierIds,
+      name: line.item_name_snapshot,
+      optionNames,
+    })
+  }
+
+  return { lines, skippedItems, skippedOptions }
+}
+
+export function reorderSkipMessage(skippedItems: number, skippedOptions: number): string | null {
+  const parts: string[] = []
+  if (skippedItems === 1) parts.push('1 item is no longer available')
+  else if (skippedItems > 1) parts.push(`${skippedItems} items are no longer available`)
+  if (skippedOptions === 1) parts.push('1 option is no longer available')
+  else if (skippedOptions > 1) parts.push(`${skippedOptions} options are no longer available`)
+  return parts.length > 0 ? parts.join('. ') : null
+}
+
+export interface UsualBagLine {
+  itemId: string
+  quantity: number
+  modifierIds: string[]
+}
+
+/** One tap on a usual: a single item, keeping only options that are still sold. */
+export function usualBagLine(
+  usual: { menu_item_id: string; modifier_option_ids: string[] },
+  menu: { items: MenuItem[]; modifierOptions: ModifierOption[] },
+): UsualBagLine | null {
+  const items = new Map(menu.items.map((item) => [item.id, item]))
+  const item = availableItem(items, usual.menu_item_id)
+  if (!item) return null
+  const options = new Map(menu.modifierOptions.map((option) => [option.id, option]))
+  const modifierIds = usual.modifier_option_ids.filter((id) => options.get(id)?.is_active === true)
+  return { itemId: item.id, quantity: 1, modifierIds }
 }

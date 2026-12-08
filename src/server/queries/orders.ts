@@ -1,7 +1,7 @@
 'use server'
 
 import { apiGet } from '@/lib/api/server'
-import type { Order, OrderItem, OrderItemModifier, UsualOrder } from '@/types'
+import type { Order, OrderItem, OrderItemModifier, YourUsual, UsualOrder } from '@/types'
 
 function tokenQuery(accessToken?: string) {
   return accessToken ? `?token=${encodeURIComponent(accessToken)}` : ''
@@ -54,6 +54,14 @@ export async function getOrderWithItems(
       order: Order & { items: (OrderItem & { modifiers: OrderItemModifier[] })[] }
     }>(`/public/orders/${id}${tokenQuery(accessToken)}`, false, tokenHeaders(accessToken))
     return data.order
+  } catch {
+    return null
+  }
+}
+
+export async function getYourUsual(shopId: string): Promise<YourUsual | null> {
+  try {
+    return await apiGet<YourUsual>(`/shops/${shopId}/orders/your_usual`)
   } catch {
     return null
   }

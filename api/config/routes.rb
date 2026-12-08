@@ -22,6 +22,7 @@ Rails.application.routes.draw do
 
   get "/shops/:shop_id/orders/recent", to: "orders#recent", as: :recent_shop_orders
   get "/shops/:shop_id/orders/usual", to: "orders#usual", as: :usual_shop_order
+  get "/shops/:shop_id/orders/your_usual", to: "orders#your_usual", as: :your_usual_shop_orders
 
   scope "/shops/:shop_id", as: :shop do
     resources :menu_categories, only: [:index, :create, :update, :destroy]
