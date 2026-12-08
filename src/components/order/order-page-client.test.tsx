@@ -55,6 +55,7 @@ function renderOrder({
   modifierOptions = [],
   autoPlace = true,
   cartOpen = true,
+  shop: currentShop = shop,
 }: {
   customer?: Customer | null
   blockedReason?: string | null
@@ -65,6 +66,7 @@ function renderOrder({
   modifierOptions?: ModifierOption[]
   autoPlace?: boolean
   cartOpen?: boolean
+  shop?: Shop
 } = {}) {
   mockedUseShopCart.mockReturnValue({ ...cart, lines })
   mockedUseCartPreview.mockReturnValue({
@@ -77,7 +79,8 @@ function renderOrder({
 
   const element = (
     <OrderPageClient
-      shop={shop}
+      shop={currentShop}
+      pollMenu={false}
       categories={[]}
       items={menuItems}
       modifierGroups={[]}
@@ -170,6 +173,72 @@ test('Order again refills the bag and does not place the order', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Order again' }))
 
   expect(cart.replace).toHaveBeenCalledWith([{ itemId: 'latte', quantity: 1, modifierIds: ['oat'] }])
+  expect(onCreateOrder).not.toHaveBeenCalled()
+})
+
+function drink(partial: Partial<MenuItem> & Pick<MenuItem, 'id' | 'name'>): MenuItem {
+  return {
+    shop_id: 'shop-1',
+    category_id: null,
+    description: null,
+    price_cents: 280,
+    image_url: null,
+    is_active: true,
+    is_86ed: false,
+    prep_time_min: 4,
+    sort_order: 0,
+    created_at: '',
+    updated_at: '',
+    ...partial,
+  }
+}
+
+const openOrdering = {
+  status: 'open' as const,
+  accepting_pickup: true,
+  asap_available: true,
+  open_now: true,
+  today: { is_open: true, open: '08:00', close: '18:00' },
+}
+
+test('shows a sold-out item on the menu and does not offer to add it', () => {
+  renderOrder({
+    lines: [],
+    autoPlace: false,
+    cartOpen: false,
+    customer: null,
+    menuItems: [drink({ id: 'latte', name: 'Latte' }), drink({ id: 'croissant', name: 'Butter croissant', is_86ed: true })],
+  })
+
+  expect(screen.getByText('Sold out')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Butter croissant' })).toBeDisabled()
+  expect(screen.queryByRole('button', { name: 'Add Butter croissant' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Add Latte' })).toBeEnabled()
+})
+
+test('shows the owner prep time on the menu', () => {
+  renderOrder({
+    lines: [],
+    autoPlace: false,
+    cartOpen: false,
+    customer: null,
+    shop: { ...shop, prep_time_buffer_minutes: 15, ordering: openOrdering },
+  })
+
+  expect(screen.getByTestId('menu-prep-time')).toHaveTextContent('Ready in about 15 min')
+})
+
+test('shows the paused banner and hides prep time', () => {
+  const { onCreateOrder } = renderOrder({
+    shop: {
+      ...shop,
+      prep_time_buffer_minutes: 15,
+      ordering: { ...openOrdering, status: 'not_accepting', accepting_pickup: false, asap_available: false },
+    },
+  })
+
+  expect(screen.getByRole('status')).toHaveTextContent('Not taking orders right now')
+  expect(screen.queryByTestId('menu-prep-time')).not.toBeInTheDocument()
   expect(onCreateOrder).not.toHaveBeenCalled()
 })
 

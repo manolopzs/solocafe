@@ -37,30 +37,41 @@ export function ProductCard({
   formatPrice: (cents: number) => string
 }) {
   const displayName = storefrontItemName(item.name)
-  const showAdd = Boolean(requiresChoice || onQuickAdd)
+  const soldOut = item.is_86ed
+  const showAdd = !soldOut && Boolean(requiresChoice || onQuickAdd)
 
   return (
     <article
       className="flex min-h-[72px] w-full items-center gap-2 bg-transparent"
       data-testid="menu-text-row"
+      data-sold-out={soldOut ? 'true' : undefined}
     >
       <button
         type="button"
-        onClick={onClick}
+        onClick={soldOut ? undefined : onClick}
+        disabled={soldOut}
         aria-label={displayName}
-        className="flex min-h-[72px] min-w-0 flex-1 items-center py-3 text-left touch-manipulation"
+        className="flex min-h-[72px] min-w-0 flex-1 items-center py-3 text-left touch-manipulation disabled:cursor-not-allowed"
       >
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-3">
-            <h3 className="min-w-0 break-words text-h3 text-foreground">{displayName}</h3>
-            <span className="shrink-0 text-price tabular-nums text-foreground">{formatPrice(item.price_cents)}</span>
+            <h3 className={['min-w-0 break-words text-h3', soldOut ? 'text-muted-foreground opacity-60' : 'text-foreground'].join(' ')}>
+              {displayName}
+            </h3>
+            <span className={['shrink-0 text-price tabular-nums', soldOut ? 'text-muted-foreground opacity-60' : 'text-foreground'].join(' ')}>
+              {formatPrice(item.price_cents)}
+            </span>
           </span>
-          {caption && (
-            <span className="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{caption}</span>
+          {soldOut ? (
+            <span className="mt-0.5 block text-[13px] font-semibold leading-[18px] text-foreground">Sold out</span>
+          ) : (
+            caption && (
+              <span className="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{caption}</span>
+            )
           )}
         </span>
       </button>
-      {showFavorite && (
+      {showFavorite && !soldOut && (
         <button
           type="button"
           onClick={onToggleFavorite}

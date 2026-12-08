@@ -20,6 +20,7 @@ export function CheckoutSheet({
   lines,
   total,
   etaMinutes,
+  prepMinutes,
   blockedReason,
   previewError,
   onRefreshPreview,
@@ -39,6 +40,7 @@ export function CheckoutSheet({
   lines: CartViewLine[]
   total: string
   etaMinutes?: number
+  prepMinutes?: number
   blockedReason: string | null
   previewError?: string | null
   onRefreshPreview?: () => void
@@ -159,8 +161,9 @@ export function CheckoutSheet({
             <div>
               <p className="text-caption text-muted-foreground">Pickup</p>
               <p className="text-body-sm font-semibold text-foreground">
-                As soon as possible
-                {etaMinutes !== undefined && etaMinutes > 0 && ` · ~${etaMinutes} min`}
+                {prepMinutes !== undefined && prepMinutes > 0
+                  ? `Ready in about ${prepMinutes} min`
+                  : `As soon as possible${etaMinutes !== undefined && etaMinutes > 0 ? ` · ~${etaMinutes} min` : ''}`}
               </p>
             </div>
           </div>

@@ -56,10 +56,19 @@ export function ShopStatusBanner({
   ordering?: ShopOrdering
   hours?: OperatingHours
 }) {
+  if (ordering?.status === 'not_accepting') {
+    return (
+      <section className="phone-col px-5">
+        <div role="status" className="glass rounded-glass-panel px-4 py-4 text-glass-text">
+          <p className="text-base font-semibold">Not taking orders right now</p>
+        </div>
+      </section>
+    )
+  }
+
   const today = todayHoursLabel(ordering)
-  const paused = ordering?.status === 'not_accepting'
   const closed = ordering?.status === 'closed'
-  const quiet = !paused && !closed
+  const quiet = !closed
 
   if (!hoursConfigured(ordering)) {
     // No hours saved yet: don't present the default hours as real. Only say
@@ -70,7 +79,7 @@ export function ShopStatusBanner({
         <div className="rounded-3xl bg-warning/10 px-4 py-4">
           <p className="flex min-h-11 items-center gap-2 text-sm text-foreground">
             <PhosphorIcon name="clock" className="h-4 w-4 shrink-0 text-muted-foreground" />
-            {paused ? "We're not taking pickup orders right now" : "We're not preparing on-demand orders right now"}
+            We&apos;re not preparing on-demand orders right now
           </p>
           {closed && ordering?.accepting_pickup && (
             <p className="mt-1 pl-6 text-sm text-foreground">You can schedule your pickup.</p>
@@ -87,9 +96,7 @@ export function ShopStatusBanner({
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
             <span className="flex min-w-0 items-center gap-2 text-sm text-foreground">
               <PhosphorIcon name="clock" className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="truncate">
-                {paused ? "We're not taking pickup orders right now" : closed ? 'Closed now' : today}
-              </span>
+              <span className="truncate">{closed ? 'Closed now' : today}</span>
             </span>
             {hours && <span className="shrink-0 text-sm font-medium text-accent underline underline-offset-2">Hours</span>}
           </summary>
