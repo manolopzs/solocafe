@@ -4,14 +4,13 @@ import { notFound } from 'next/navigation'
 import { reorderableOrder } from '@/lib/reorder'
 import { getCurrentCustomer, getCustomerOrder } from '@/server/queries/customers'
 import { getShopFavorites } from '@/server/queries/favorites'
-import { getRecentOrders } from '@/server/queries/recentOrders'
-import { getPublicOrderView, getUsualOrder } from '@/server/queries/orders'
+import { getPublicOrderView, getYourUsual } from '@/server/queries/orders'
 import { getPublicStorefront } from '@/server/queries/storefront'
 import { OrderPageClient } from '@/components/order/order-page-client'
 import { ShopHero } from '@/components/shop/shop-hero'
 import { shopThemeVars } from '@/lib/shop-theme'
 import { BASE_OPEN_GRAPH, OG_IMAGE, SITE_DESCRIPTION, storefrontTitle } from '@/lib/site'
-import type { Order, UsualOrder } from '@/types'
+import type { Order, YourUsual } from '@/types'
 
 export const instant = false
 
@@ -52,13 +51,11 @@ export default async function PublicOrderPage({
   // "Repetir" from Pedidos: only this shop's order, minus anything no longer on the menu.
   const reorderOrder = reorderableOrder(pastOrder, shop.id, menu)
   let favoriteIds: string[] = []
-  let recentOrders: Order[] = []
-  let usualOrder: UsualOrder | null = null
+  let yourUsual: YourUsual | null = null
   if (customer) {
-    ;[favoriteIds, recentOrders, usualOrder] = await Promise.all([
+    ;[favoriteIds, yourUsual] = await Promise.all([
       getShopFavorites(shop.id),
-      getRecentOrders(shop.id),
-      getUsualOrder(shop.id),
+      getYourUsual(shop.id),
     ])
   }
   const reorderCount = reorderOrder?.items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0
@@ -77,8 +74,7 @@ export default async function PublicOrderPage({
         reorderOrder={reorderOrder}
         reorderCount={reorderCount}
         favoriteIds={favoriteIds}
-        recentOrders={recentOrders}
-        usualOrder={usualOrder}
+        yourUsual={yourUsual}
         cartOpen={cart === '1'}
         autoPlace={place === '1'}
       />

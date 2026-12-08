@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { createOrder } from '@/server/actions/orders'
 import { addFavorite, removeFavorite } from '@/server/queries/favorites'
 import { api } from '@/lib/api/client'
+import type { BagLine } from '@/lib/reorder'
 import type { FullMenu } from '@/server/queries/menu'
 import { formatMoney, orderErrorCopy } from '@/lib/ordering'
 import { hasMultipleCategories, itemHasRequiredChoice, menuItemCaption, storefrontCategoryName } from '@/lib/storefront-menu'
@@ -21,7 +22,7 @@ import { ItemSheet } from '@/components/order/item-sheet'
 import { ProductCard } from '@/components/order/product-card'
 import { ShopStatusBanner } from '@/components/order/shop-status'
 import { SoloCafeWordmark } from '@/components/brand/solo-cafe-logo'
-import { UsualOrderButton } from '@/components/order/usual-order-button'
+import { YourUsual } from '@/components/order/your-usual'
 import { useCartPreview } from '@/components/order/hooks/use-cart-preview'
 import { useCategorySpy } from '@/components/order/hooks/use-category-spy'
 import { useShopCart, type StoredCartLine } from '@/components/order/hooks/use-shop-cart'
@@ -36,6 +37,7 @@ import type {
   Shop,
   ShopOrdering,
   UsualOrder,
+  YourUsual as YourUsualHistory,
 } from '@/types'
 
 export function OrderPageClient({
@@ -48,9 +50,8 @@ export function OrderPageClient({
   customer,
   reorderOrder,
   reorderCount,
-  favoriteIds: initialFavoriteIds,
-  recentOrders,
-  usualOrder,
+  favoriteIds: initialFavoriteIds = [],
+  yourUsual = null,
   livePreview = true,
   cartOpen = false,
   autoPlace = false,
@@ -65,9 +66,10 @@ export function OrderPageClient({
   customer: Customer | null
   reorderOrder: Order | null
   reorderCount: number
-  favoriteIds: string[]
-  recentOrders: Order[]
+  favoriteIds?: string[]
+  recentOrders?: Order[]
   usualOrder?: UsualOrder | null
+  yourUsual?: YourUsualHistory | null
   livePreview?: boolean
   cartOpen?: boolean
   autoPlace?: boolean
@@ -223,11 +225,6 @@ export function OrderPageClient({
   const showCategoryHeadings = hasMultipleCategories(navItems.length)
   const { activeId, scrollTo, setRef } = useCategorySpy(categoryIds)
 
-  const favoriteItems = useMemo(
-    () => items.filter((item) => favoriteIds.has(item.id) && item.is_active && !item.is_86ed),
-    [items, favoriteIds]
-  )
-
   const featuredItems = useMemo(
     () =>
       items
@@ -278,26 +275,17 @@ export function OrderPageClient({
     cart.setQuantity(index, cart.lines[index].quantity - 1)
   }
 
-  const reorderRecent = (order: Order) => {
-    const next = linesFromOrder(order)
-    if (next.length === 0) return
-    cart.replace(next)
+  const refillBag = (lines: BagLine[], message: string | null) => {
+    setNotice(message)
+    if (lines.length === 0) return
+    cart.replace(lines.map(({ itemId, quantity, modifierIds }) => ({ itemId, quantity, modifierIds })))
     setSheetOpen(true)
   }
 
-  const orderUsual = () => {
-    if (!usualOrder?.can_reorder) return
-    const available = usualOrder.items.filter((item) => item.available)
-    if (available.length === 0) return
-    cart.replace(
-      available.map((item) => ({
-        itemId: item.menu_item_id,
-        quantity: item.quantity,
-        modifierIds: item.modifier_option_ids,
-      }))
-    )
-    setNotice(available.length < usualOrder.items.length ? 'We removed what is no longer available.' : null)
-    setSheetOpen(true)
+  const addUsual = (line: { itemId: string; quantity: number; modifierIds: string[] }) => {
+    vibrate(10)
+    cart.add(line.itemId, line.quantity, line.modifierIds)
+    setBagPulse((n) => n + 1)
   }
 
   const autoPlaceAttempted = useRef(false)
@@ -429,7 +417,20 @@ export function OrderPageClient({
         <ShopStatusBanner ordering={liveOrdering} hours={shop.operating_hours} />
       </div>
 
-      {usualOrder && <UsualOrderButton usual={usualOrder} onOrder={orderUsual} />}
+      {yourUsual && (
+        <YourUsual
+          shopId={shop.id}
+          currency={shop.currency}
+          locale={shop.locale}
+          latestOrder={yourUsual.latest_order}
+          recentOrders={yourUsual.recent_orders ?? []}
+          usuals={yourUsual.usuals ?? []}
+          items={items}
+          modifierOptions={modifierOptions}
+          onReorder={refillBag}
+          onAddUsual={addUsual}
+        />
+      )}
 
       {notice && (
         <div className="phone-col px-5 pt-3">
@@ -441,60 +442,6 @@ export function OrderPageClient({
         <div className="phone-col px-5 pt-3">
           <Notice>We added {reorderCount} items from your previous order. Review your order.</Notice>
         </div>
-      )}
-
-      {recentOrders.length > 0 && (
-        <section className="phone-col px-5 pt-5">
-          <h2 className="text-sm font-medium text-muted-foreground">Recent orders</h2>
-          <div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 no-scrollbar">
-            {recentOrders.map((order) => (
-              <button
-                key={order.id}
-                type="button"
-                onClick={() => reorderRecent(order)}
-                className="w-52 shrink-0 snap-start rounded-2xl bg-surface p-3 text-left transition-colors hover:bg-secondary"
-              >
-                <p className="text-xs font-semibold text-muted-foreground">
-                  {order.item_count ?? order.items?.reduce((sum, item) => sum + item.quantity, 0)} items
-                </p>
-                <p className="mt-1 line-clamp-1 text-sm font-bold text-foreground">
-                  {order.items?.map((item) => item.item_name_snapshot).join(', ')}
-                </p>
-                <p className="mt-1 text-xs text-accent">
-                  {formatPrice(order.total_cents)} · Reorder
-                </p>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {favoriteItems.length > 0 && (
-        <section className="phone-col px-5 pt-5">
-          <h2 className="text-sm font-medium text-muted-foreground">Your favorites</h2>
-          <div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 no-scrollbar">
-            {favoriteItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveItem(item)}
-                className="w-36 shrink-0 snap-start rounded-2xl bg-surface p-2 text-left transition-transform active:scale-[0.98]"
-              >
-                <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-surface">
-                  {item.image_url ? (
-                    <Image src={item.image_url} alt={item.name} fill sizes="144px" className="object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                      <PhosphorIcon name="coffee" className="h-6 w-6 opacity-30" />
-                    </div>
-                  )}
-                </div>
-                <p className="mt-2 line-clamp-2 px-1 text-sm font-medium leading-snug text-foreground">{item.name}</p>
-                <p className="px-1 text-sm tabular-nums text-muted-foreground">{formatPrice(item.price_cents)}</p>
-              </button>
-            ))}
-          </div>
-        </section>
       )}
 
       {featuredItems.length > 0 && (

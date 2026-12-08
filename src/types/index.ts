@@ -223,6 +223,20 @@ export interface UsualOrder {
   items: UsualOrderItem[]
 }
 
+export interface YourUsualItem {
+  menu_item_id: string
+  name: string
+  times_ordered: number
+  modifier_option_ids: string[]
+  modifier_names: string[]
+}
+
+export interface YourUsual {
+  latest_order: Order | null
+  recent_orders: Order[]
+  usuals: YourUsualItem[]
+}
+
 export interface CartPreviewLine {
   menu_item_id: string
   quantity: number

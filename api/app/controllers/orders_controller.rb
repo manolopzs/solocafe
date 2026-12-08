@@ -6,9 +6,9 @@ class OrdersController < ApplicationController
     with: :render_rate_limited,
     only: :create
 
-  before_action :authenticate_user!, only: [ :index, :update, :recent, :usual ]
+  before_action :authenticate_user!, only: [ :index, :update, :recent, :usual, :your_usual ]
   before_action :require_shop_member!, only: [ :index, :update ]
-  before_action :set_public_shop, only: [ :create, :show, :recent, :usual ]
+  before_action :set_public_shop, only: [ :create, :show, :recent, :usual, :your_usual ]
 
   def recent
     orders = current_customer.orders
@@ -24,6 +24,21 @@ class OrdersController < ApplicationController
   def usual
     result = UsualOrder.select(customer: current_customer, shop: Current.shop)
     render json: { usual_order: result ? usual_order_payload(result) : nil }
+  end
+
+  def your_usual
+    customer = Customer.find_by(user_id: current_user.id)
+    if customer.nil?
+      render json: { latest_order: nil, recent_orders: [], usuals: [] }
+      return
+    end
+
+    result = YourUsual.for(customer: customer, shop: Current.shop)
+    render json: {
+      latest_order: result.latest_order ? order_payload(result.latest_order, audience: :guest) : nil,
+      recent_orders: serialize_orders(result.recent_orders, audience: :guest),
+      usuals: result.usuals.map { |item| your_usual_item_payload(item) }
+    }
   end
 
   def show_public
@@ -545,6 +560,16 @@ class OrdersController < ApplicationController
       label: item_label(order_item.item_name_snapshot, modifier_names),
       available: checked[:available],
       unavailable_reason: checked[:unavailable_reason]
+    }
+  end
+
+  def your_usual_item_payload(item)
+    {
+      menu_item_id: item.menu_item_id,
+      name: item.name,
+      times_ordered: item.times_ordered,
+      modifier_option_ids: item.modifier_option_ids,
+      modifier_names: item.modifier_names
     }
   end
 

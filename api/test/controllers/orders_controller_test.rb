@@ -491,6 +491,110 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "sold_out", response.parsed_body.dig("usual_order", "items", 0, "unavailable_reason")
   end
 
+  test "your usual is this student's latest order, three distinct recent orders, and three usual items" do
+    user = User.create!(email: "usual-student@example.com", password: "password123")
+    customer = Customer.create!(user: user, name: "Student", phone: "5552227777")
+    stranger = Customer.create!(
+      user: User.create!(email: "usual-stranger@example.com", password: "password123"),
+      name: "Stranger",
+      phone: "5552228888"
+    )
+    latte = MenuItem.create!(shop: @shop, name: "Latte", price_cents: 450, prep_time_min: 5, is_active: true, is_86ed: false)
+    cookie = MenuItem.create!(shop: @shop, name: "Cookie", price_cents: 200, prep_time_min: 1, is_active: true, is_86ed: false)
+    americano = MenuItem.create!(shop: @shop, name: "Americano", price_cents: 300, prep_time_min: 3, is_active: true, is_86ed: false)
+    cortado = MenuItem.create!(shop: @shop, name: "Cortado", price_cents: 320, prep_time_min: 3, is_active: true, is_86ed: false)
+    size = ModifierGroup.create!(shop: @shop, name: "Size", min_select: 0, max_select: 1)
+    milk = ModifierGroup.create!(shop: @shop, name: "Milk", min_select: 0, max_select: 1)
+    large = ModifierOption.create!(group: size, name: "Large", price_cents: 50, is_active: true)
+    oat = ModifierOption.create!(group: milk, name: "Oat", price_cents: 0, is_active: true)
+    whole = ModifierOption.create!(group: milk, name: "Whole", price_cents: 0, is_active: true)
+
+    latest = stamp(create_paid_line(customer, latte, [ large, oat ]), 10.minutes.ago)
+    duplicate = stamp(create_paid_line(customer, latte, [ large, oat ]), 20.minutes.ago)
+    cookie_order = stamp(create_paid_line(customer, cookie, []), 30.minutes.ago)
+    americano_order = stamp(create_paid_line(customer, americano, [ oat ]), 40.minutes.ago)
+    stamp(create_paid_line(customer, cortado, []), 50.minutes.ago)
+    3.times { |index| stamp(create_paid_line(customer, latte, [ large, oat ]), (2 + index).days.ago) }
+    stamp(create_paid_line(customer, latte, [ large, whole ]), 5.days.ago)
+    stamp(create_paid_line(customer, cookie, []), 2.minutes.ago).update!(status: "cancelled")
+    unpaid = create_paid_line(customer, latte, [ large, oat ])
+    unpaid.update!(status: "pending_payment", payment_status: "pending", created_at: 1.minute.ago)
+    stamp(create_paid_line(customer, MenuItem.create!(shop: @other_shop, name: "Espresso", price_cents: 250, prep_time_min: 2, is_active: true, is_86ed: false), []), 3.minutes.ago)
+    4.times { stamp(create_paid_line(stranger, cortado, []), (10 + _1).hours.ago) }
+
+    token = JsonWebToken.encode(user_id: user.id)
+    orders_before = TenantScoped.unscoped_for_system { Order.count }
+    customers_before = Customer.count
+    get your_usual_shop_orders_url(@shop), headers: { "Authorization" => "Bearer #{token}" }
+    assert_equal orders_before, TenantScoped.unscoped_for_system { Order.count }
+    assert_equal customers_before, Customer.count
+
+    assert_response :success
+    body = response.parsed_body
+    assert_equal latest.id, body.dig("latest_order", "id")
+    assert_equal [ large.id, oat.id ], body.dig("latest_order", "items", 0, "modifiers").map { |modifier| modifier["option_id"] }
+    assert_equal [ latest.id, cookie_order.id, americano_order.id ], body["recent_orders"].map { |order| order["id"] }
+    assert_not_includes body["recent_orders"].map { |order| order["id"] }, duplicate.id
+
+    usuals = body["usuals"]
+    assert_equal [ latte.id, cookie.id, americano.id ], usuals.map { |item| item["menu_item_id"] }
+    assert_equal [ "Latte", "Cookie", "Americano" ], usuals.map { |item| item["name"] }
+    assert_equal 6, usuals.first["times_ordered"]
+    assert_equal [ large.id, oat.id ], usuals.first["modifier_option_ids"]
+    assert_equal [ "Large", "Oat" ], usuals.first["modifier_names"]
+    assert_equal [ oat.id ], usuals.third["modifier_option_ids"]
+  end
+
+  test "a collected pay at counter order is your usual, a recent order, and a usual item" do
+    user = User.create!(email: "counter-student@example.com", password: "password123")
+    customer = Customer.create!(user: user, name: "Counter", phone: "5552229999")
+    latte = MenuItem.create!(shop: @shop, name: "Latte", price_cents: 450, prep_time_min: 5, is_active: true, is_86ed: false)
+    cookie = MenuItem.create!(shop: @shop, name: "Cookie", price_cents: 200, prep_time_min: 1, is_active: true, is_86ed: false)
+    milk = ModifierGroup.create!(shop: @shop, name: "Milk", min_select: 0, max_select: 1)
+    oat = ModifierOption.create!(group: milk, name: "Oat", price_cents: 0, is_active: true)
+
+    collected = stamp(counter_order(customer, latte, [ oat ], "picked_up"), 10.minutes.ago)
+    ready = stamp(counter_order(customer, cookie, [], "ready"), 20.minutes.ago)
+    preparing = stamp(counter_order(customer, latte, [ oat ], "preparing"), 3.minutes.ago)
+    cancelled = stamp(counter_order(customer, latte, [ oat ], "cancelled"), 2.minutes.ago)
+    refunded = stamp(create_paid_line(customer, latte, [ oat ]), 1.minute.ago)
+    refunded.update_columns(payment_status: "refunded", status: "picked_up")
+
+    token = JsonWebToken.encode(user_id: user.id)
+    get your_usual_shop_orders_url(@shop), headers: { "Authorization" => "Bearer #{token}" }
+
+    assert_response :success
+    body = response.parsed_body
+    recent_ids = body["recent_orders"].map { |order| order["id"] }
+    assert_equal collected.id, body.dig("latest_order", "id")
+    assert_equal [ oat.id ], body.dig("latest_order", "items", 0, "modifiers").map { |modifier| modifier["option_id"] }
+    assert_equal [ collected.id, ready.id ], recent_ids
+    assert_not_includes recent_ids, preparing.id
+    assert_not_includes recent_ids, cancelled.id
+    assert_not_includes recent_ids, refunded.id
+    assert_equal [ latte.id, cookie.id ], body["usuals"].map { |item| item["menu_item_id"] }
+    assert_equal [ oat.id ], body.dig("usuals", 0, "modifier_option_ids")
+  end
+
+  test "your usual is empty for a signed-in user with no customer record and does not create one" do
+    user = User.create!(email: "no-customer@example.com", password: "password123")
+    token = JsonWebToken.encode(user_id: user.id)
+
+    assert_no_difference "Customer.count" do
+      get your_usual_shop_orders_url(@shop), headers: { "Authorization" => "Bearer #{token}" }
+    end
+
+    assert_response :success
+    assert_nil response.parsed_body["latest_order"]
+    assert_empty response.parsed_body["recent_orders"]
+    assert_empty response.parsed_body["usuals"]
+  end
+
+  test "your usual requires a signed-in student" do
+    get your_usual_shop_orders_url(@shop)
+    assert_response :unauthorized
+  end
+
   test "usual order ignores paid orders from another shop" do
     user = User.create!(email: "traveler@example.com", password: "password123")
     customer = Customer.create!(user: user, name: "Viaje", phone: "5552224444")
@@ -619,6 +723,17 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def counter_order(customer, item, modifiers, status)
+    order = create_paid_line(customer, item, modifiers)
+    order.update_columns(payment_status: "pay_at_counter", status: status)
+    order
+  end
+
+  def stamp(order, time)
+    order.update_columns(created_at: time, updated_at: time)
+    order
+  end
 
   def auth_headers
     { "Authorization" => "Bearer #{@token}" }
