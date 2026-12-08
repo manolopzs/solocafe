@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { reorderableOrder } from '@/lib/reorder'
 import { getCurrentCustomer, getCustomerOrder } from '@/server/queries/customers'
+import { getShopFavorites } from '@/server/queries/favorites'
 import { getPublicOrderView, getYourUsual } from '@/server/queries/orders'
 import { getPublicStorefront } from '@/server/queries/storefront'
 import { OrderPageClient } from '@/components/order/order-page-client'
@@ -49,7 +50,14 @@ export default async function PublicOrderPage({
   const { shop, menu } = storefront
   // "Repetir" from Pedidos: only this shop's order, minus anything no longer on the menu.
   const reorderOrder = reorderableOrder(pastOrder, shop.id, menu)
-  const yourUsual: YourUsual | null = customer ? await getYourUsual(shop.id) : null
+  let favoriteIds: string[] = []
+  let yourUsual: YourUsual | null = null
+  if (customer) {
+    ;[favoriteIds, yourUsual] = await Promise.all([
+      getShopFavorites(shop.id),
+      getYourUsual(shop.id),
+    ])
+  }
   const reorderCount = reorderOrder?.items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0
 
   return (
@@ -65,6 +73,7 @@ export default async function PublicOrderPage({
         customer={customer}
         reorderOrder={reorderOrder}
         reorderCount={reorderCount}
+        favoriteIds={favoriteIds}
         yourUsual={yourUsual}
         cartOpen={cart === '1'}
         autoPlace={place === '1'}

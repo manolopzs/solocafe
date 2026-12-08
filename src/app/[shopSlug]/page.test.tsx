@@ -5,6 +5,7 @@ import PublicOrderPage from './page'
 jest.mock('next/headers', () => ({ cookies: jest.fn() }))
 jest.mock('next/navigation', () => ({ notFound: jest.fn(() => { throw new Error('notFound') }) }))
 jest.mock('@/server/queries/customers', () => ({ getCurrentCustomer: jest.fn(), getCustomerOrder: jest.fn() }))
+jest.mock('@/server/queries/favorites', () => ({ getShopFavorites: jest.fn() }))
 jest.mock('@/server/queries/orders', () => ({ getPublicOrderView: jest.fn(), getYourUsual: jest.fn() }))
 jest.mock('@/server/queries/storefront', () => ({ getPublicStorefront: jest.fn() }))
 jest.mock('@/components/order/order-page-client', () => ({ OrderPageClient: () => null }))
@@ -12,6 +13,7 @@ jest.mock('@/components/shop/shop-hero', () => ({ ShopHero: () => null }))
 
 const headers = jest.requireMock('next/headers') as { cookies: jest.Mock }
 const customers = jest.requireMock('@/server/queries/customers') as { getCurrentCustomer: jest.Mock; getCustomerOrder: jest.Mock }
+const favorites = jest.requireMock('@/server/queries/favorites') as { getShopFavorites: jest.Mock }
 const orders = jest.requireMock('@/server/queries/orders') as {
   getPublicOrderView: jest.Mock
   getYourUsual: jest.Mock
@@ -53,6 +55,7 @@ describe('/[shopSlug] ?reorder', () => {
     storefront.getPublicStorefront.mockResolvedValue({ shop, menu })
     headers.cookies.mockResolvedValue({ get: () => undefined })
     orders.getYourUsual.mockResolvedValue(null)
+    favorites.getShopFavorites.mockResolvedValue([])
   })
 
   it('requests the cart sheet and automatic placement after returning from signup', async () => {
@@ -83,12 +86,16 @@ describe('/[shopSlug] ?reorder', () => {
 
     const signedOut = clientProps(await render({}))
     expect(orders.getYourUsual).not.toHaveBeenCalled()
+    expect(favorites.getShopFavorites).not.toHaveBeenCalled()
     expect(signedOut.yourUsual).toBeNull()
+    expect(signedOut.favoriteIds).toEqual([])
 
     headers.cookies.mockResolvedValue({ get: () => ({ value: 'session' }) })
     customers.getCurrentCustomer.mockResolvedValue({ id: 'c1' })
     const signedIn = clientProps(await render({}))
     expect(orders.getYourUsual).toHaveBeenCalledWith('shop-1')
+    expect(favorites.getShopFavorites).toHaveBeenCalledWith('shop-1')
+    expect(signedIn.favoriteIds).toEqual([])
     expect(signedIn.yourUsual).toEqual(history)
   })
 

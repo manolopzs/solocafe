@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createOrder } from '@/server/actions/orders'
+import { addFavorite, removeFavorite } from '@/server/queries/favorites'
 import { api } from '@/lib/api/client'
 import type { BagLine } from '@/lib/reorder'
 import type { FullMenu } from '@/server/queries/menu'
@@ -49,6 +50,7 @@ export function OrderPageClient({
   customer,
   reorderOrder,
   reorderCount,
+  favoriteIds: initialFavoriteIds = [],
   yourUsual = null,
   livePreview = true,
   cartOpen = false,
@@ -83,6 +85,7 @@ export function OrderPageClient({
 }) {
   const [items, setItems] = useState<MenuItem[]>(initialItems)
   const [menuOrdering, setMenuOrdering] = useState<ShopOrdering | undefined>(undefined)
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set(initialFavoriteIds))
   const reorderLines = useMemo(() => (reorderOrder ? linesFromOrder(reorderOrder) : null), [reorderOrder])
   const cart = useShopCart(shop.id, reorderLines)
   const [activeItem, setActiveItem] = useState<MenuItem | null>(null)
@@ -231,6 +234,28 @@ export function OrderPageClient({
     [items]
   )
 
+  const toggleFavorite = async (itemId: string) => {
+    if (!customer) return
+    const isFavorite = favoriteIds.has(itemId)
+    setFavoriteIds((prev) => {
+      const next = new Set(prev)
+      if (isFavorite) next.delete(itemId)
+      else next.add(itemId)
+      return next
+    })
+    try {
+      if (isFavorite) await removeFavorite(shop.id, itemId)
+      else await addFavorite(shop.id, itemId)
+    } catch {
+      setFavoriteIds((prev) => {
+        const next = new Set(prev)
+        if (isFavorite) next.add(itemId)
+        else next.delete(itemId)
+        return next
+      })
+    }
+  }
+
   const addToCart = (item: MenuItem, quantity: number, modifierIds: string[]) => {
     vibrate(10)
     cart.add(item.id, quantity, modifierIds)
@@ -325,13 +350,13 @@ export function OrderPageClient({
           item={item}
           caption={menuItemCaption(groupsForItem(item.id), modifierOptions)}
           requiresChoice={itemHasRequiredChoice(item.id, itemModifierLinks, modifierGroups)}
-          isFavorite={false}
-          showFavorite={false}
+          isFavorite={favoriteIds.has(item.id)}
+          showFavorite={customer !== null}
           onClick={() => setActiveItem(item)}
           onQuickAdd={() => quickAdd(item)}
           quantity={plainQuantities.get(item.id) ?? 0}
           onDecrement={() => quickRemove(item)}
-          onToggleFavorite={() => {}}
+          onToggleFavorite={() => void toggleFavorite(item.id)}
           formatPrice={formatPrice}
         />
       ))}

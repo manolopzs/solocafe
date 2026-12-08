@@ -1,7 +1,13 @@
-# Read-only view of one student's paid orders at one shop: the latest order,
+# Read-only view of one student's past orders at one shop: the latest order,
 # the three newest orders that are not the same items and options, and the
 # three items they have ordered the most, each with the options they pick most.
+# A past order was paid, or it was pay at the counter and reached ready or picked up.
+# Cancelled and refunded orders are left out.
 class YourUsual
+  PAST_ORDERS_SQL = <<~SQL.squish.freeze
+    (orders.payment_status = 'succeeded' AND orders.status <> 'cancelled')
+    OR (orders.payment_status = 'pay_at_counter' AND orders.status IN ('ready', 'picked_up'))
+  SQL
   Result = Struct.new(:latest_order, :recent_orders, :usuals, keyword_init: true)
   UsualItem = Struct.new(
     :menu_item_id,
@@ -14,8 +20,8 @@ class YourUsual
 
   def self.for(customer:, shop:)
     orders = customer.orders
-      .where(shop_id: shop.id, payment_status: "succeeded")
-      .where.not(status: "cancelled")
+      .where(shop_id: shop.id)
+      .where(PAST_ORDERS_SQL)
       .includes(order_items: :order_item_modifiers)
       .order(created_at: :desc)
       .to_a

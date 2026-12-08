@@ -545,6 +545,37 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ oat.id ], usuals.third["modifier_option_ids"]
   end
 
+  test "a collected pay at counter order is your usual, a recent order, and a usual item" do
+    user = User.create!(email: "counter-student@example.com", password: "password123")
+    customer = Customer.create!(user: user, name: "Counter", phone: "5552229999")
+    latte = MenuItem.create!(shop: @shop, name: "Latte", price_cents: 450, prep_time_min: 5, is_active: true, is_86ed: false)
+    cookie = MenuItem.create!(shop: @shop, name: "Cookie", price_cents: 200, prep_time_min: 1, is_active: true, is_86ed: false)
+    milk = ModifierGroup.create!(shop: @shop, name: "Milk", min_select: 0, max_select: 1)
+    oat = ModifierOption.create!(group: milk, name: "Oat", price_cents: 0, is_active: true)
+
+    collected = stamp(counter_order(customer, latte, [ oat ], "picked_up"), 10.minutes.ago)
+    ready = stamp(counter_order(customer, cookie, [], "ready"), 20.minutes.ago)
+    preparing = stamp(counter_order(customer, latte, [ oat ], "preparing"), 3.minutes.ago)
+    cancelled = stamp(counter_order(customer, latte, [ oat ], "cancelled"), 2.minutes.ago)
+    refunded = stamp(create_paid_line(customer, latte, [ oat ]), 1.minute.ago)
+    refunded.update_columns(payment_status: "refunded", status: "picked_up")
+
+    token = JsonWebToken.encode(user_id: user.id)
+    get your_usual_shop_orders_url(@shop), headers: { "Authorization" => "Bearer #{token}" }
+
+    assert_response :success
+    body = response.parsed_body
+    recent_ids = body["recent_orders"].map { |order| order["id"] }
+    assert_equal collected.id, body.dig("latest_order", "id")
+    assert_equal [ oat.id ], body.dig("latest_order", "items", 0, "modifiers").map { |modifier| modifier["option_id"] }
+    assert_equal [ collected.id, ready.id ], recent_ids
+    assert_not_includes recent_ids, preparing.id
+    assert_not_includes recent_ids, cancelled.id
+    assert_not_includes recent_ids, refunded.id
+    assert_equal [ latte.id, cookie.id ], body["usuals"].map { |item| item["menu_item_id"] }
+    assert_equal [ oat.id ], body.dig("usuals", 0, "modifier_option_ids")
+  end
+
   test "your usual is empty for a signed-in user with no customer record and does not create one" do
     user = User.create!(email: "no-customer@example.com", password: "password123")
     token = JsonWebToken.encode(user_id: user.id)
@@ -692,6 +723,12 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def counter_order(customer, item, modifiers, status)
+    order = create_paid_line(customer, item, modifiers)
+    order.update_columns(payment_status: "pay_at_counter", status: status)
+    order
+  end
 
   def stamp(order, time)
     order.update_columns(created_at: time, updated_at: time)
