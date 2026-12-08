@@ -1,4 +1,4 @@
-import { checkoutBlockedCopy, formatMoney, shopNumberLocale } from './ordering'
+import { checkoutBlockedCopy, formatMoney, formatPickupWindow, formatReadyWindow, payAtCounterLine, shopNumberLocale } from './ordering'
 
 describe('formatMoney', () => {
   it('formats euros for Spain', () => {
@@ -55,5 +55,20 @@ describe('checkoutBlockedCopy', () => {
     expect(checkoutBlockedCopy(null)).toBeNull()
     expect(checkoutBlockedCopy(undefined)).toBeNull()
     expect(checkoutBlockedCopy('unknown')).toBeNull()
+  })
+})
+
+describe('pickup windows', () => {
+  const start = '2026-12-01T12:01:00.000Z'
+  const end = '2026-12-01T12:06:00.000Z'
+
+  it('formats the ready window from the timestamps, not from the pickup sentence', () => {
+    expect(formatPickupWindow(start, end, 'Europe/Madrid')).toBe('Pickup between 13:01 and 13:06')
+    expect(formatReadyWindow(start, end, 'Europe/Madrid')).toBe('Ready between 13:01 and 13:06')
+    expect(formatReadyWindow(start, end, 'Europe/Madrid')).not.toContain('Pickup')
+  })
+
+  it('reuses the pay-at-counter sentence', () => {
+    expect(payAtCounterLine(265, 'EUR', 'es')).toBe('Say your code and pay 2,65 € at the counter.')
   })
 })

@@ -1,4 +1,4 @@
-import type { MenuItem } from '@/types'
+import type { ItemModifierLink, MenuItem, ModifierGroup, ModifierOption } from '@/types'
 
 type MenuItemImage = {
   src: string
@@ -63,4 +63,44 @@ export function storefrontCategoryName(name: string): string {
 
 export function hasMultipleCategories(categoryCount: number): boolean {
   return categoryCount > 1
+}
+
+/**
+ * One caption from the item's real modifier groups.
+ * Two options read as "Small or large"; longer groups read as a count, "7 milks".
+ */
+export function menuItemCaption(groups: ModifierGroup[], options: ModifierOption[]): string | null {
+  const parts = [...groups]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((group) => captionForGroup(group, options.filter((option) => option.group_id === group.id && option.is_active !== false)))
+    .filter((part): part is string => part !== null)
+  return parts.length > 0 ? parts.join(' · ') : null
+}
+
+function captionForGroup(group: ModifierGroup, options: ModifierOption[]): string | null {
+  const names = [...options]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((option) => option.name.trim())
+    .filter(Boolean)
+  if (names.length === 0) return null
+  if (names.length === 1) return names[0]
+  if (names.length === 2) return `${names[0]} or ${names[1].toLocaleLowerCase()}`
+  return `${names.length} ${pluralLabel(group.name)}`
+}
+
+function pluralLabel(name: string): string {
+  const lower = name.trim().toLocaleLowerCase()
+  if (!lower) return 'options'
+  if (/(s|x|z|ch|sh)$/i.test(lower)) return `${lower}es`
+  return `${lower}s`
+}
+
+/** True when the item cannot be added until the customer picks an option. */
+export function itemHasRequiredChoice(itemId: string, links: ItemModifierLink[], groups: ModifierGroup[]): boolean {
+  return links.some((link) => {
+    if (link.item_id !== itemId) return false
+    if (link.is_required) return true
+    const group = groups.find((candidate) => candidate.id === link.group_id)
+    return (group?.min_select ?? 0) > 0
+  })
 }

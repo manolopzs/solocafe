@@ -109,6 +109,21 @@ describe('Ready screen on the order status page', () => {
     expect(screen.queryByText('+1 stamp')).not.toBeInTheDocument()
   })
 
+  it('keeps the pay-at-counter line under the pickup code', () => {
+    render(<OrderStatusClient initialOrder={readyOrder({
+      payment_status: 'pay_at_counter',
+      total_cents: 265,
+      currency: 'EUR',
+      shop: { name: 'Do Eat', slug: 'do-eat-ie', locale: 'es' } as Order['shop'],
+    })} />)
+
+    const code = screen.getByTestId('ready-pickup-code')
+    const pay = screen.getByText('Say your code and pay 2,65 € at the counter.')
+    expect(pay).toHaveClass('w-full', 'max-w-none', 'text-wrap')
+    expect(code.compareDocumentPosition(pay) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('Say it, or tap to show this at the counter')).toBeInTheDocument()
+  })
+
   it('shows the order details in a cell directly below the upsell', () => {
     const { container } = render(<OrderStatusClient initialOrder={readyOrder()} />)
     const details = screen.getByTestId('ready-details')
