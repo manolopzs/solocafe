@@ -78,7 +78,7 @@ export function OwnerControls({
           <span
             className={[
               'relative h-7 w-12 rounded-full transition-colors',
-              accepting ? 'bg-foreground' : 'bg-border',
+              accepting ? 'bg-foreground' : 'bg-input-border',
             ].join(' ')}
           >
             <span

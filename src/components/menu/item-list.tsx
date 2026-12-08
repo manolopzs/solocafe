@@ -362,9 +362,9 @@ function ItemRow({
               aria-label={`Sold out, ${item.name}`}
               disabled={pending}
               onClick={onToggle86}
-              className="inline-flex h-11 items-center gap-2 rounded-full pr-1 touch-manipulation disabled:opacity-60"
+              className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full pr-1 touch-manipulation disabled:opacity-60"
             >
-              <span className="text-sm font-medium text-foreground">Sold out</span>
+              <span className="whitespace-nowrap text-sm font-medium text-foreground">Sold out</span>
               <span
                 className={[
                   'relative h-6 w-11 rounded-full transition-colors',
