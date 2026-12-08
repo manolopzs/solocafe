@@ -113,7 +113,7 @@ describe('YourUsual', () => {
     const gone = {
       ...latest,
       items: [{ item_id: 'sold-out', quantity: 1, item_name_snapshot: 'Mocha', modifiers: [] }],
-    } as Order
+    } as unknown as Order
     render(
       <YourUsual
         shopId="shop-1"
@@ -140,7 +140,7 @@ describe('YourUsual', () => {
     const gone = {
       ...latest,
       items: [{ item_id: 'sold-out', quantity: 1, item_name_snapshot: 'Mocha', modifiers: [] }],
-    } as Order
+    } as unknown as Order
     const { container } = render(
       <YourUsual
         shopId="shop-1"
